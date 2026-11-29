@@ -3291,5 +3291,70 @@ window.renderSingleCourseCard = function (c, mustGradeC, badgeText = '') {
     </div>`;
 };
 </script>
+<script>
+// === UX Fix: ทำให้ Dashboard กดวาร์ปไปหมวดวิชาและหน้าวางแผนได้ ===
+window.jumpToCategory = function (catKey) {
+  if (typeof switchTab === 'function') switchTab('checklist');
+
+  setTimeout(() => {
+    if (catKey === 'Free') {
+      const el = document.getElementById('freeCodeInput')?.closest('.bg-white');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        toast('เลื่อนมาที่หมวดวิชาเลือกเสรีแล้ว', 'info');
+      }
+      return;
+    }
+
+    const accMap = { GenEd: 'GenEd', Core: 'Core', Major: 'Major_Core', MinorElec: 'Minor' };
+    const accKey = accMap[catKey];
+
+    if (accKey) {
+      state.openAccordions[accKey] = true;
+      renderChecklist();
+      setTimeout(() => {
+        const btn = document.querySelector(`button[onclick="toggleAccordion('${accKey}')"]`);
+        if (btn) {
+          btn.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (catKey === 'MinorElec') {
+          const box = document.getElementById('mkMinorExtraBox');
+          if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 60);
+    }
+  }, 50);
+};
+
+// ผูก Event กดวาร์ปเข้ากับแท่ง Progress ทั้ง 5 หมวดทุกครั้งที่ Dashboard อัปเดต
+const _prevUpdateDashboard = window.updateDashboard;
+window.updateDashboard = function () {
+  _prevUpdateDashboard.apply(this, arguments);
+
+  const keys = ['GenEd', 'Core', 'Major', 'MinorElec', 'Free'];
+  const cards = document.querySelectorAll('#categoryBars > div');
+  cards.forEach((card, i) => {
+    const key = keys[i];
+    if (!key) return;
+    card.classList.add('cursor-pointer', 'hover:border-slate-300', 'hover:bg-slate-100/80', 'active:scale-[0.98]', 'transition');
+    card.title = 'แตะเพื่อไปที่หมวดนี้';
+    card.onclick = () => window.jumpToCategory(key);
+  });
+
+  // ทำให้กล่องสีดำ "คาดการณ์ช่วงเวลาเรียนจบ" กดวาร์ปไปหน้าวางแผน 4 ปีได้ด้วย
+  const forecastCard = document.getElementById('gradForecastText')?.closest('.bg-wise-ink');
+  if (forecastCard && !forecastCard.dataset.warpBound) {
+    forecastCard.dataset.warpBound = '1';
+    forecastCard.classList.add('cursor-pointer', 'hover:opacity-95', 'active:scale-[0.99]', 'transition');
+    forecastCard.title = 'แตะเพื่อไปหน้าวางแผน 4 ปี';
+    forecastCard.onclick = () => {
+      if (typeof switchTab === 'function') switchTab('planner');
+      toast('สลับมาหน้าวางแผน 4 ปีแล้ว', 'info');
+    };
+  }
+};
+
+// รันครั้งแรกหลังโหลดหน้า
+window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashboard === 'function') updateDashboard(); }, 400));
+</script>
 </body>
 </html>
