@@ -2770,5 +2770,127 @@ window.openSummaryCard = function (forceReroll = false) {
   document.getElementById('summaryModal').classList.remove('hidden');
 };
 </script>
+<script>
+// === รองรับวิชาเอกเลือกข้ามสาขา (Elec_For_Majors) ===
+function isCrossMajorElec(c, major) {
+  if (!c || !c.Elec_For_Majors) return false;
+  return String(c.Elec_For_Majors).toUpperCase().split(/[,;]/).map(s => s.trim()).includes(String(major).toUpperCase());
+}
+
+// 1. อัปเกรดการคัดกรองรายวิชา (ให้ดึงวิชาข้ามสาขาเข้ามาด้วย)
+window.getFilteredCourses = function () {
+  return getAllCourses().filter(c => {
+    const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+    return owner === 'ALL'
+      || owner === state.major
+      || isCrossMajorElec(c, state.major)
+      || (state.minor !== 'NONE' && owner === state.minor);
+  });
+};
+
+// 2. อัปเกรดการนับหน่วยกิตเข้าหมวด (ให้นับเข้าหมวด Major ของเอกที่เลือก)
+window.classifyBucket = function (c) {
+  const owner = String(c.Track_Owner || '').toUpperCase();
+  if (c.Category === 'GenEd') return 'GenEd';
+  if (c.Category === 'Core') return 'Core';
+  if (owner === state.major || isCrossMajorElec(c, state.major)) {
+    const isElec = c.Category === 'Major_Elec' || isCrossMajorElec(c, state.major);
+    if (isElec && NO_MAJOR_ELEC_MAJORS.includes(state.major)) return 'MinorElec';
+    return 'Major';
+  }
+  return 'MinorElec';
+};
+
+// 3. อัปเกรดหน้าเช็กวิชา (Tab 1) ให้จับวิชาข้ามสาขาไปโชว์ในกล่อง "วิชาเอกเลือก"
+const _origRenderChecklist = window.renderChecklist;
+window.renderChecklist = function () {
+  const q = (document.getElementById('searchCourseInput').value || '').toLowerCase();
+  const filtered = state.courses.filter(c => {
+    const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+    const matchTrack = owner === 'ALL'
+      || owner === state.major
+      || isCrossMajorElec(c, state.major)
+      || (state.minor !== 'NONE' && owner === state.minor);
+    return matchTrack && (String(c.Course_Code).toLowerCase().includes(q) || String(c.Course_Name_TH).toLowerCase().includes(q));
+  });
+
+  const groups = { GenEd: [], Core: [], Major_Core: [], Major_Elec: [], Minor: [], Faculty_Elec: [] };
+  filtered.forEach(c => {
+    const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+    if (isCrossMajorElec(c, state.major) && owner !== state.major) {
+      groups.Major_Elec.push(c); // ส่งไปกล่องวิชาเอกเลือกทันที
+    } else if (state.minor !== 'NONE' && owner === state.minor && owner !== state.major) {
+      groups.Minor.push(c);
+    } else if (groups[c.Category]) {
+      groups[c.Category].push(c);
+    } else {
+      groups.Faculty_Elec.push(c);
+    }
+  });
+
+  // เรนเดอร์เหมือนเดิม
+  document.getElementById('checklistAccordion').innerHTML = Object.entries(groups).filter(([_, arr]) => arr.length > 0).map(([key, arr]) => {
+    const isOpen = q.length > 0 || state.openAccordions[key];
+    const meta = CAT_META[key] || { label: key, tint:'bg-slate-100 text-slate-700', target:0 };
+    const labelText = (key === 'Minor' && state.minor !== 'NONE') ? `วิชาโท (${state.minor})` : meta.label;
+    let earnedInCat = 0;
+    arr.forEach(c => { if (isCoursePassed(c.Course_Code)) earnedInCat += Number(c.Credits || 3); });
+    if (key === 'GenEd') earnedInCat += (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    if (key === 'Minor' && state.major === 'MK') earnedInCat += (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+
+    const isComplete = meta.target > 0 && earnedInCat >= meta.target && (key !== 'GenEd' || evaluateGenEd().allMet);
+    const mustGradeC = (key === 'Major_Core' || key === 'Minor');
+    const extraNote = (key === 'Major_Elec' && NO_MAJOR_ELEC_MAJORS.includes(state.major)) ? '<span class="text-[11px] text-slate-500 font-normal">(นับเข้าหมวดวิชาเลือก)</span>' : '';
+
+    return `
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <button onclick="toggleAccordion('${key}')" class="w-full px-4 py-3 flex flex-wrap justify-between items-center gap-2 bg-slate-50/70 hover:bg-slate-100/70 transition">
+          <div class="flex items-center gap-2 font-semibold text-sm text-slate-800">
+            <span class="text-xs text-slate-400">${isOpen ? '▼' : '▶'}</span>
+            <span class="px-2 py-0.5 rounded-md text-xs font-semibold ${meta.tint}">${labelText}</span>
+            ${extraNote}
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            ${meta.target > 0
+              ? `<span class="num font-semibold px-2.5 py-0.5 rounded-full ${isComplete ? 'bg-[#d9f3e1] text-emerald-800' : 'bg-white border border-slate-200 text-slate-600'}">${earnedInCat} / ${meta.target} นก. ${isComplete ? '✓ ครบ' : ''}</span>`
+              : `<span class="text-slate-500">ผ่านแล้ว ${arr.filter(c => isCoursePassed(c.Course_Code)).length} / ${arr.length} วิชา</span>`}
+          </div>
+        </button>
+        <div class="${isOpen ? 'p-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5' : 'hidden'}">
+          ${arr.map(c => {
+            const status = state.passedCourses[c.Course_Code] || '';
+            const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
+            const revCount = state.reviews.filter(r => r.Course_Code === c.Course_Code).length;
+            return `
+              <div class="p-3 rounded-xl border text-xs transition ${status === 'PASS' ? 'bg-[#d9f3e1]/40 border-emerald-300' : status === 'BELOW_C' ? 'bg-orange-50 border-orange-300' : 'bg-white border-slate-200'}">
+                <div class="flex items-start gap-2.5">
+                  <input type="checkbox" ${status === 'PASS' ? 'checked' : ''} onchange="setCourseStatus('${c.Course_Code}', this.checked ? 'PASS' : '')" class="mt-0.5 w-4 h-4 accent-emerald-600 cursor-pointer">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-1">
+                      <div class="flex items-center gap-1 flex-wrap">
+                        <span class="font-bold text-slate-900">${c.Course_Code}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">${c.Credits} นก.</span>
+                        ${isBot ? `<span title="มีวิชาอื่นต้องเรียนต่อจากวิชานี้ ห้ามดรอป" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">${ico('flame')} ตัวต่อสำคัญ</span>` : ''}
+                      </div>
+                      <button onclick="openReviewModal('${c.Course_Code}')" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0" title="อ่าน/เขียนรีวิว">
+                        ${ico('msg')} ${revCount || ''}
+                      </button>
+                    </div>
+                    <p class="text-slate-600 line-clamp-2 mt-0.5">${c.Course_Name_TH}</p>
+                    ${c.Prerequisites ? `<p class="text-[11px] text-red-600 mt-0.5">ต้องผ่าน: ${c.Prerequisites}</p>` : ''}
+                    ${mustGradeC ? `
+                      <button onclick="setCourseStatus('${c.Course_Code}', '${status === 'BELOW_C' ? '' : 'BELOW_C'}')"
+                        class="mt-1.5 text-[10px] px-2 py-0.5 rounded border ${status === 'BELOW_C' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-500 border-slate-300 hover:bg-orange-50'}">
+                        ${status === 'BELOW_C' ? ico('alert') + ' ต่ำกว่า C (รีเกรด)' : 'ติ๊กถ้าต่ำกว่า C'}
+                      </button>` : ''}
+                  </div>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+};
+</script>
 </body>
 </html>
