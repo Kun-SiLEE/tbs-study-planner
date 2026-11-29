@@ -3575,5 +3575,247 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   window.addEventListener('load', injectInAppBanner);
 })();
 </script>
+<script>
+// === Recommended Plan Engine V3.4 (รองรับ MAJOR_CREDIT_TARGETS + MINOR_RULES + MAJOR_ELEC_RULES) ===
+(function () {
+  function is41XCourse(code) {
+    return /^[A-Z]{2,4}41\d$/i.test(String(code || '').replace(/\s+/g, ''));
+  }
+
+  window.applyRecommendedPlan = function () {
+    const curIdx = BASE_SEMESTERS.indexOf(state.currentTerm);
+    const targetY = Number(state.targetGradYears || 4);
+    const targetEndMap = { 3.5: 'Y4T1', 4: 'Y4T2', 4.5: 'Y5T1', 5: 'Y5T2' };
+    const endIdx = Math.max(curIdx + 1, BASE_SEMESTERS.indexOf(targetEndMap[targetY] || 'Y4T2'));
+
+    const regularSems = BASE_SEMESTERS.filter((s, idx) => idx > curIdx && idx <= endIdx && !s.endsWith('S'));
+    if (!regularSems.length) return toast('คุณอยู่ในเทอมสุดท้ายตามเป้าหมายแล้ว', 'info');
+
+    // 1. คำนวณหน่วยกิตที่ผ่านแล้วแยกตามหมวด (ใช้เกณฑ์จริงของแต่ละสาขา)
+    const mTarget = (typeof MAJOR_CREDIT_TARGETS !== 'undefined' && MAJOR_CREDIT_TARGETS[state.major])
+      ? MAJOR_CREDIT_TARGETS[state.major]
+      : { core: 36, elec: 0 };
+    const majorTotalTarget = mTarget.core + mTarget.elec;
+    const minorRule = (typeof MINOR_RULES !== 'undefined' && state.minor !== 'NONE') ? MINOR_RULES[state.minor] : null;
+    const majorElecRule = (typeof MAJOR_ELEC_RULES !== 'undefined') ? MAJOR_ELEC_RULES[state.major] : null;
+
+    const allC = getAllCourses();
+    const earnedByBucket = { Major: 0, MinorElec: 0, Core: 0, GenEd: 0, Free: 0 };
+    allC.forEach(c => {
+      if (isCoursePassed(c.Course_Code)) {
+        earnedByBucket[classifyBucket(c)] += Number(c.Credits || 3);
+      }
+    });
+    earnedByBucket.GenEd += (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    earnedByBucket.MinorElec += (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    earnedByBucket.Free += (state.freeElectives || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+
+    // ปัดส่วนเกินหมวดเอกไปหมวดโท (กรณีเอก-โทซ้ำ หรือโทเสรี)
+    if ((state.minor === state.major || state.minor === 'NONE') && earnedByBucket.Major > majorTotalTarget) {
+      earnedByBucket.MinorElec += (earnedByBucket.Major - majorTotalTarget);
+      earnedByBucket.Major = majorTotalTarget;
+    }
+
+    const minorTarget = state.studyMode === 'DOUBLE' ? 33 : (minorRule ? (minorRule.reqCr + minorRule.elecCr) : 18);
+    const targets = { GenEd: 30, Core: 45, Major: majorTotalTarget, MinorElec: minorTarget, Free: 6 };
+
+    const remByBucket = {
+      Major: Math.max(0, targets.Major - earnedByBucket.Major),
+      MinorElec: Math.max(0, targets.MinorElec - earnedByBucket.MinorElec),
+      Core: Math.max(0, targets.Core - earnedByBucket.Core),
+      GenEd: Math.max(0, targets.GenEd - earnedByBucket.GenEd),
+      Free: Math.max(0, targets.Free - earnedByBucket.Free)
+    };
+
+    const totalNeededCr = remByBucket.Major + remByBucket.MinorElec + remByBucket.Core + remByBucket.GenEd;
+    if (totalNeededCr === 0) {
+      return toast('วิชาในหลักสูตรครบ 100% แล้ว! เหลือเช็กแค่วิชาเลือกเสรี', 'success');
+    }
+
+    // ติดตามโควตากลุ่มย่อยของ Major_Elec (เช่น FN ใน/นอกสาขา, AC เลือก 1 ตัว)
+    const elecGroupRem = {};
+    if (majorElecRule && majorElecRule.groups) {
+      majorElecRule.groups.forEach(g => {
+        const earnedG = allC.filter(c => g.codes.includes(c.Course_Code) && isCoursePassed(c.Course_Code))
+                            .reduce((s, c) => s + Number(c.Credits || 3), 0);
+        elecGroupRem[g.id] = Math.max(0, g.targetCr - earnedG);
+      });
+    }
+
+    // เช็กว่าวิชาโทเป็นตัวบังคับหรือไม่
+    const isMinorReq = (c) => {
+      if (!minorRule) return false;
+      if (minorRule.mode === 'FIXED' || minorRule.mode === 'FIXED_POOL') return minorRule.reqCodes.includes(c.Course_Code);
+      if (minorRule.mode === 'POOL_CORE') return c.Category === 'Major_Core';
+      return false;
+    };
+
+    // 2. วางกรอบเทอม & ซัมเมอร์
+    const needSummer = totalNeededCr > regularSems.length * 21;
+    const targetSems = BASE_SEMESTERS.filter((s, idx) => idx > curIdx && idx <= endIdx && (needSummer || !s.endsWith('S')));
+    const lastTwoRegSems = regularSems.slice(-2);
+
+    // 3. คัดกรอง Pool วิชาที่ยังไม่ผ่าน (เคารพกฎ FIXED_POOL ของโท AC / RB)
+    let pool = getFilteredCourses().filter(c => {
+      if (isCoursePassed(c.Course_Code)) return false;
+      const b = classifyBucket(c);
+      if (remByBucket[b] <= 0) return false;
+      if (b === 'MinorElec' && minorRule && minorRule.mode === 'FIXED_POOL') {
+        const allowed = new Set([...minorRule.reqCodes, ...minorRule.elecCodes]);
+        if (!allowed.has(c.Course_Code)) return false;
+      }
+      if (c.Category === 'Faculty_Elec' && b === 'MinorElec' && state.minor !== 'NONE') return false;
+      return true;
+    });
+
+    // 4. คำนวณ Unlock Score
+    const directChildren = {};
+    pool.forEach(c => {
+      String(c.Prerequisites || '').split(/[,;]/).map(s => s.trim()).filter(Boolean).forEach(p => {
+        if (!directChildren[p]) directChildren[p] = [];
+        directChildren[p].push(c.Course_Code);
+      });
+    });
+    const unlockScore = {};
+    const getUnlockCount = (code, visited = new Set()) => {
+      let count = 0;
+      (directChildren[code] || []).forEach(ch => {
+        if (!visited.has(ch)) { visited.add(ch); count += 1 + getUnlockCount(ch, visited); }
+      });
+      return count;
+    };
+    pool.forEach(c => { unlockScore[c.Course_Code] = getUnlockCount(c.Course_Code); });
+
+    const priorityOrder = ['Major', 'MinorElec', 'Core', 'GenEd'];
+    const baseCaps = { Major: 3, MinorElec: 3, Core: 3, GenEd: 99 };
+    const newPlan = {};
+    const completed = new Set(Object.keys(state.passedCourses).filter(k => state.passedCourses[k] === 'PASS'));
+    const plannedAll = new Set(completed);
+
+    const getMajorElecGroup = (c) => {
+      if (!majorElecRule || !majorElecRule.groups) return null;
+      return majorElecRule.groups.find(g => g.codes.includes(c.Course_Code)) || null;
+    };
+
+    const isEligible = (c, semCodes, allow41X) => {
+      const b = classifyBucket(c);
+      if (remByBucket[b] <= 0) return false;
+      if (!allow41X && is41XCourse(c.Course_Code)) return false;
+
+      // ถ้าเป็นเอกเลือกที่มีโควตากลุ่มย่อย (เช่น FN นอกสาขา 3 นก.) ถ้ากลุ่มนั้นเต็มแล้วให้ข้าม
+      if (b === 'Major' && c.Category !== 'Major_Core') {
+        const g = getMajorElecGroup(c);
+        if (g && elecGroupRem[g.id] <= 0) return false;
+      }
+
+      const prereqs = String(c.Prerequisites || '').split(/[,;]/).map(s => s.trim()).filter(Boolean);
+      if (!prereqs.every(p => completed.has(p))) return false;
+      const excl = String(c.Exclude_Courses || '').split(/[,;]/).map(s => s.trim()).filter(Boolean);
+      if (excl.some(e => plannedAll.has(e))) return false;
+      if (typeof INTERNSHIP_CODES !== 'undefined' && INTERNSHIP_CODES.includes(c.Course_Code) && semCodes.length > 0) return false;
+      return true;
+    };
+
+    // เรียงความสำคัญ: 41X ท้ายสุด -> โทบังคับ/เอกบังคับก่อน -> ตัวต่อเยอะสุด -> Bottleneck
+    const sortWithinBucket = (a, b) =>
+      (is41XCourse(a.Course_Code) ? 1 : 0) - (is41XCourse(b.Course_Code) ? 1 : 0) ||
+      (isMinorReq(b) ? 1 : 0) - (isMinorReq(a) ? 1 : 0) ||
+      (a.Category === 'Major_Core' ? 0 : 1) - (b.Category === 'Major_Core' ? 0 : 1) ||
+      (unlockScore[b.Course_Code] || 0) - (unlockScore[a.Course_Code] || 0) ||
+      (String(b.Is_Bottleneck).toUpperCase() === 'TRUE' ? 1 : 0) - (String(a.Is_Bottleneck).toUpperCase() === 'TRUE' ? 1 : 0) ||
+      String(a.Course_Code).localeCompare(String(b.Course_Code));
+
+    let totalPlannedCr = 0, usedRegSems = 0, usedSummerSems = 0;
+
+    targetSems.forEach((sem, sIdx) => {
+      newPlan[sem] = [];
+      const isSummer = sem.endsWith('S');
+      const remRegInclNow = targetSems.slice(sIdx).filter(s => !s.endsWith('S')).length;
+      const remRegAfter = Math.max(0, remRegInclNow - (isSummer ? 0 : 1));
+      const remTotalCrNow = remByBucket.Major + remByBucket.MinorElec + remByBucket.Core + remByBucket.GenEd;
+
+      if (remTotalCrNow <= 0) { delete newPlan[sem]; return; }
+
+      let semLimitCr = 6;
+      if (!isSummer) {
+        const rawAvg = remTotalCrNow / Math.max(1, remRegInclNow);
+        semLimitCr = Math.min(22, Math.max(9, Math.ceil(rawAvg / 3) * 3));
+      } else {
+        semLimitCr = Math.min(9, Math.max(3, Math.ceil((remTotalCrNow - remRegAfter * 21) / 3) * 3));
+      }
+
+      const isLateTerm = lastTwoRegSems.includes(sem) || remRegAfter === 0;
+      const semCount = { Major: 0, MinorElec: 0, Core: 0, GenEd: 0 };
+      let semCr = 0;
+
+      const pickCourse = (c) => {
+        const b = classifyBucket(c), cr = Number(c.Credits || 3);
+        newPlan[sem].push(c.Course_Code);
+        plannedAll.add(c.Course_Code);
+        semCr += cr;
+        totalPlannedCr += cr;
+        semCount[b]++;
+        remByBucket[b] = Math.max(0, remByBucket[b] - cr);
+        if (b === 'Major' && c.Category !== 'Major_Core') {
+          const g = getMajorElecGroup(c);
+          if (g) elecGroupRem[g.id] = Math.max(0, elecGroupRem[g.id] - cr);
+        }
+        pool = pool.filter(x => x.Course_Code !== c.Course_Code);
+      };
+
+      // รอบ 1: ดันตัวต่อสำคัญก่อน
+      priorityOrder.forEach(b => {
+        const unlockers = pool.filter(c => classifyBucket(c) === b && unlockScore[c.Course_Code] > 0 && isEligible(c, newPlan[sem], isLateTerm)).sort(sortWithinBucket);
+        for (const c of unlockers) {
+          if (semCount[b] < baseCaps[b] && remByBucket[b] > 0 && semCr + Number(c.Credits || 3) <= semLimitCr) pickCourse(c);
+        }
+      });
+
+      // รอบ 2: หยิบตามลำดับ เอก -> โท (บังคับก่อน) -> แกน -> ศึกษาทั่วไป
+      for (const b of priorityOrder) {
+        const cands = pool.filter(c => classifyBucket(c) === b && isEligible(c, newPlan[sem], isLateTerm)).sort(sortWithinBucket);
+        for (const c of cands) {
+          if (semCount[b] < baseCaps[b] && remByBucket[b] > 0 && semCr + Number(c.Credits || 3) <= semLimitCr) pickCourse(c);
+        }
+      }
+
+      // รอบ 3: เติมให้เต็มโควตาเทอมถ้าจำเป็น
+      if (semCr < semLimitCr) {
+        for (const b of priorityOrder) {
+          const mustExceedCap = Math.ceil(remByBucket[b] / 3) > remRegAfter * baseCaps[b];
+          const extras = pool.filter(c => classifyBucket(c) === b && isEligible(c, newPlan[sem], true)).sort(sortWithinBucket);
+          for (const c of extras) {
+            if (!mustExceedCap && semCount[b] >= baseCaps[b]) continue;
+            if (remByBucket[b] > 0 && semCr + Number(c.Credits || 3) <= semLimitCr) pickCourse(c);
+          }
+        }
+      }
+
+      if (newPlan[sem].length > 0) {
+        if (isSummer) usedSummerSems++; else usedRegSems++;
+        newPlan[sem].forEach(code => completed.add(code));
+      } else {
+        delete newPlan[sem];
+      }
+    });
+
+    state.plans[state.activePlan] = newPlan;
+    if (usedSummerSems > 0) state.showSummer = true;
+    if (targetY >= 4.5) state.showYear5 = true;
+
+    const avgCr = usedRegSems ? (totalPlannedCr / usedRegSems).toFixed(1) : '0';
+    const adviceEl = document.getElementById('aiAdviceText');
+    const adviceBox = document.getElementById('aiAdviceBox');
+    if (adviceEl && adviceBox) {
+      adviceEl.innerText = `จัดแผนตามเป้าจบ ${targetY} ปี (เฉลี่ย ${avgCr} นก./เทอม${usedSummerSems ? ` + ซัมเมอร์ ${usedSummerSems} เทอม` : ''}) • จัดวิชาเอกบังคับ/โทบังคับ และเงื่อนไขตัวต่อให้ครบแล้ว`;
+      adviceBox.classList.remove('hidden');
+    }
+
+    saveLocalState();
+    renderAll();
+    toast(`จัดแผนแนะนำ V3.4 ตามเป้า ${targetY} ปี เรียบร้อย!`, 'success');
+  };
+})();
+</script>
 </body>
 </html>
