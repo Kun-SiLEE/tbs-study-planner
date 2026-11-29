@@ -10,6 +10,10 @@
   gtag('config', 'G-EDKV76SSY4');
 </script>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://script.google.com">
   <title>TBS Study Planner V3 — บธ.บ. / บช.บ. 2566</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -24,7 +28,7 @@
       }
     }
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root { --brand:#b91c1c; }
@@ -43,6 +47,10 @@
     .spotlight-ring { position:relative; z-index:45 !important; box-shadow:0 0 0 3px #b91c1c, 0 0 0 9999px rgba(15,15,15,0.52) !important; border-radius:16px !important; background:#fff; }
     @keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
     .toast { animation:toastIn .2s ease; }
+    main { min-height: 100vh; }
+    #categoryBars { min-height: 58px; }
+    #genEdRulesGrid { min-height: 84px; }
+    #checklistAccordion { min-height: 400px; }
   </style>
 </head>
 <body class="text-slate-800 pb-24">
@@ -684,10 +692,28 @@
   let cfgOpen = (localStorage.getItem('tbs_v3_cfg_open') ?? '1') === '1';
 
   window.onload = async () => {
-    try {
+    const cached = localStorage.getItem('tbs_api_cache_v3');
+    if (cached) {
+      try {
+        const data = JSON.parse(cached);
+        state.courses = (data.courses || []).sort((a,b) => String(a.Course_Code).localeCompare(String(b.Course_Code)));
+        state.rules = data.rules || [];
+        state.sections = data.sections || [];
+        state.reviews = data.reviews || [];
+        loadLocalState();
+        syncConfigUI();
+        populateTermDropdowns();
+        hideLoading();
+        renderAll();
+      } catch (e) {}
+    } else {
       showLoading('กำลังโหลดข้อมูลหลักสูตร...');
+    }
+
+    try {
       const res = await fetch(API_URL);
       const data = await res.json();
+      localStorage.setItem('tbs_api_cache_v3', JSON.stringify(data));
       state.courses = (data.courses || []).sort((a,b) => String(a.Course_Code).localeCompare(String(b.Course_Code)));
       state.rules = data.rules || [];
       state.sections = data.sections || [];
@@ -698,7 +724,7 @@
       hideLoading();
       renderAll();
     } catch (err) {
-      toast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+      if (!cached) toast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'error');
       hideLoading();
     }
   };
