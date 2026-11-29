@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>TBS Study Planner V3 — บธ.บ. / บช.บ. 2566</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slate: { 50:"#faf9f7", 100:"#f4f2ef", 200:"#e7e4df", 300:"#d3cfc8", 400:"#a8a29a", 500:"#78726b", 600:"#57524c", 700:"#3f3b36", 800:"#2b2825", 900:"#1b1917" },
+            wise: { lime:"#9fe870", pale:"#e2f6d5", deep:"#163300", ink:"#0e0f0c" }
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --brand:#b91c1c; }
+    body { font-family:'Prompt',system-ui,sans-serif; background:#faf9f7; font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased; }
+    .ic { display:inline-block; width:1.1em; height:1.1em; vertical-align:-0.2em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+    .num { font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
+    select, input[type=text], input[type=number], input[type=password], input[type=date], input[type=time], textarea { background:#fff; min-height:38px; transition:border-color .15s; }
+    select:hover, input:hover { border-color:#a8a29a; }
+    :focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+    .drag-over { outline:2px dashed var(--brand) !important; outline-offset:-2px; background:#fdf2f2 !important; }
+    .course-card { cursor:grab; transition:background .15s, border-color .15s, transform .1s; }
+    .course-card:hover { border-color:#a8a29a; }
+    .course-card:active { cursor:grabbing; transform:scale(.98); }
+    .mtab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; flex:1; min-height:56px; font-size:12px; color:#78726b; }
+    .mtab.is-active { color:var(--brand); font-weight:600; }
+    .spotlight-ring { position:relative; z-index:45 !important; box-shadow:0 0 0 3px #b91c1c, 0 0 0 9999px rgba(15,15,15,0.52) !important; border-radius:16px !important; background:#fff; }
+    @keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    .toast { animation:toastIn .2s ease; }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+<!-- SVG Sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+</svg>
+
+<div id="toastRoot" class="fixed z-[70] left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 flex flex-col gap-2 items-center pointer-events-none"></div>
+
+<!-- Navbar -->
+<nav class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+  <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-red-700 flex items-center justify-center text-white text-xs font-bold">TBS</div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-semibold text-[15px] leading-tight text-slate-900 truncate">Study Planner</h1>
+          <span class="text-[11px] font-semibold px-1.5 py-0.5 bg-wise-pale text-wise-deep rounded-full">V3</span>
+        </div>
+        <p class="text-xs text-slate-500 hidden sm:block truncate">บธ.บ. / บช.บ. 2566 • คณะพาณิชยศาสตร์และการบัญชี มธ.</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1 sm:gap-2">
+      <button onclick="tbsStartGuide()" aria-label="วิธีใช้งาน" class="inline-flex items-center gap-1.5 px-3 h-9 rounded-full text-sm font-medium text-slate-600 hover:bg-slate-100">
+        <svg class="ic"><use href="#i-help"/></svg><span class="hidden sm:inline">วิธีใช้งาน</span>
+      </button>
+      <div id="guestControls" class="flex items-center gap-2">
+        <button id="navAuthBtn" onclick="openAuthModal()" class="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-sm font-medium bg-slate-900 hover:bg-slate-700 text-white">
+          <svg class="ic"><use href="#i-user"/></svg><span>เข้าสู่ระบบ</span>
+        </button>
+      </div>
+      <div id="userControls" class="hidden flex items-center gap-1 sm:gap-2">
+        <span id="loggedInName" class="text-sm font-medium text-slate-700 bg-slate-100 px-3 h-9 inline-flex items-center rounded-full max-w-[110px] truncate"></span>
+        <button onclick="saveToCloud()" class="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-sm font-medium bg-red-700 hover:bg-red-800 text-white">
+          <svg class="ic"><use href="#i-cloud"/></svg><span class="hidden sm:inline">บันทึก</span>
+        </button>
+        <button onclick="logoutUser()" class="inline-flex items-center px-3 h-9 rounded-full text-sm font-medium text-slate-600 hover:bg-slate-100">ออก</button>
+      </div>
+      <button id="navShareBtn" onclick="openSummaryCard()" class="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-sm font-medium border border-slate-300 bg-white hover:bg-slate-50 text-slate-800">
+        <svg class="ic"><use href="#i-sparkles"/></svg><span class="hidden sm:inline">การ์ดสรุป</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="fixed inset-0 bg-white/85 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
+  <div class="w-10 h-10 border-4 border-red-700 border-t-transparent rounded-full animate-spin mb-3"></div>
+  <p id="loadingText" class="text-sm font-medium text-slate-600">กำลังโหลดข้อมูลหลักสูตร...</p>
+</div>
+
+<main class="max-w-7xl mx-auto px-4 pt-6 space-y-5">
+
+  <!-- Top Config Panel -->
+  <section id="sec-config" class="bg-white p-5 rounded-3xl border border-slate-200 space-y-3.5">
+    <div class="flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <h2 class="font-semibold text-slate-900">ตั้งค่าหลักสูตรและเป้าหมาย</h2>
+        <button onclick="toggleConfig()" id="cfgToggleBtn" class="text-sm text-red-700 font-medium hover:underline">ซ่อน</button>
+      </div>
+      <p id="configSummary" class="hidden w-full text-sm text-slate-600 order-last"></p>
+      <div id="doubleCountWarning" class="hidden text-xs px-3 py-1 bg-amber-100 text-amber-800 rounded-full font-medium">
+        <svg class="ic"><use href="#i-alert"/></svg> วิชาเอกและโทซ้ำกัน — กฎคณะ: ห้ามนับหน่วยกิตซ้ำ ต้องลงวิชาอื่นชดเชย
+      </div>
+    </div>
+
+    <div id="configBody" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div>
+        <label class="text-xs text-slate-500 block mb-1">รูปแบบการศึกษา</label>
+        <select id="studyModeSelect" onchange="onConfigChange()" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-xl">
+          <option value="SINGLE">เอกเดี่ยว (135 นก.)</option>
+          <option value="DOUBLE">เอกคู่ (150 นก.)</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500 block mb-1">วิชาเอก (Major)</label>
+        <select id="majorSelect" onchange="onConfigChange()" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-xl">
+          <option value="MK">การตลาด (MK)</option>
+          <option value="AC">การบัญชี (AC)</option>
+          <option value="FN">การเงิน (FN)</option>
+          <option value="IS">ระบบสารสนเทศฯ (IS)</option>
+          <option value="HR">บริหารองค์การฯ - HR</option>
+          <option value="ER">บริหารองค์การฯ - ER</option>
+          <option value="OM">บริหารการปฏิบัติการ (OM)</option>
+          <option value="IB">ธุรกิจระหว่างประเทศ (IB)</option>
+          <option value="LO">โลจิสติกส์ (LO)</option>
+          <option value="IT">การขนส่ง (IT)</option>
+          <option value="RB">ธุรกิจอสังหาริมทรัพย์ (RB)</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500 block mb-1">วิชาโท / เอกที่ 2</label>
+        <select id="minorSelect" onchange="onConfigChange()" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-xl">
+          <option value="NONE">ไม่ลงโท (วิชาเลือก)</option>
+          <option value="AC">การบัญชี (AC)</option>
+          <option value="FN">การเงิน (FN)</option>
+          <option value="MK">การตลาด (MK)</option>
+          <option value="IS">ระบบสารสนเทศฯ (IS)</option>
+          <option value="HR">HR</option>
+          <option value="ER">ER</option>
+          <option value="OM">บริหารการปฏิบัติการ (OM)</option>
+          <option value="IB">ธุรกิจระหว่างประเทศ (IB)</option>
+          <option value="LO">โลจิสติกส์ (LO)</option>
+          <option value="IT">การขนส่ง (IT)</option>
+          <option value="RB">ธุรกิจอสังหาริมทรัพย์ (RB)</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500 block mb-1">ปีที่เข้าศึกษา</label>
+        <select id="entryYearSelect" onchange="onConfigChange()" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-xl">
+          <option value="2566">2566</option><option value="2567" selected>2567</option><option value="2568">2568</option><option value="2569">2569</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500 block mb-1">เทอมปัจจุบันของคุณ</label>
+        <select id="currentTermSelect" onchange="onConfigChange()" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-xl">
+          <option value="Y1T1">ปี 1 เทอม 1</option><option value="Y1T2">ปี 1 เทอม 2</option>
+          <option value="Y2T1" selected>ปี 2 เทอม 1</option><option value="Y2T2">ปี 2 เทอม 2</option>
+          <option value="Y3T1">ปี 3 เทอม 1</option><option value="Y3T2">ปี 3 เทอม 2</option>
+          <option value="Y4T1">ปี 4 เทอม 1</option><option value="Y4T2">ปี 4 เทอม 2</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500 block mb-1">เป้าหมายเรียนจบ</label>
+        <select id="targetGradSelect" onchange="onConfigChange()" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-xl">
+          <option value="3.5">จบเร็ว 3.5 ปี</option><option value="4" selected>ตามเกณฑ์ 4 ปี</option>
+          <option value="4.5">ยืดหยุ่น 4.5 ปี</option><option value="5">สบายๆ 5 ปี</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wise-Style Dashboard Row -->
+  <section id="sec-dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 space-y-4">
+      <div class="flex flex-wrap justify-between items-start gap-2">
+        <div>
+          <h2 class="font-semibold text-slate-900">ความคืบหน้าการเรียนรวม</h2>
+          <p id="creditText" class="text-xs text-slate-500 mt-0.5">เก็บไปแล้ว 0 / 135 หน่วยกิต</p>
+          <div class="flex items-center gap-3 mt-1.5 text-[11px] text-slate-500">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>ผ่านแล้ว</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-300 inline-block"></span>วางแผนไว้ (<span id="plannedCreditLegend">0</span> นก. แผน <span id="legendPlanNum">1</span>)</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <span id="percentBadge" class="num text-4xl font-extrabold text-slate-900">0%</span>
+          <p id="courseCountSummary" class="text-xs text-slate-500">ผ่านแล้ว 0 วิชา • เหลืออีก ~45 วิชา</p>
+        </div>
+      </div>
+
+      <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden relative">
+        <div id="ghostProgressBar" class="bg-emerald-300/80 h-3.5 rounded-full absolute left-0 top-0 transition-all duration-300" style="width: 0%"></div>
+        <div id="progressBar" class="bg-emerald-600 h-3.5 rounded-full relative z-10 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <div id="categoryBars" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1"></div>
+    </div>
+
+    <div class="bg-wise-ink text-white p-6 rounded-3xl flex flex-col justify-between">
+      <div>
+        <div class="flex justify-between items-center">
+          <p class="text-xs text-slate-400">คาดการณ์ช่วงเวลาเรียนจบ</p>
+          <span id="activePlanBadge" class="px-2.5 py-0.5 bg-white/10 rounded-full text-xs font-medium">แผนที่ 1</span>
+        </div>
+        <h3 id="gradForecastText" class="num text-2xl font-extrabold text-wise-lime mt-2">จบใน 4 ปี (ปี 2570)</h3>
+        <div id="targetStatusBadge" class="inline-block mt-2.5 px-3 py-1 rounded-full text-xs font-semibold bg-wise-lime/20 text-wise-lime">
+          สอดคล้องกับเป้าหมาย 4 ปี
+        </div>
+      </div>
+      <p id="gradSubText" class="text-xs text-slate-400 mt-4 border-t border-white/10 pt-3">
+        คำนวณจากหน่วยกิตที่ผ่านแล้ว + แผนการเรียนที่วางไว้
+      </p>
+    </div>
+  </section>
+
+  <!-- Desktop Tabs with Clear Subtitles -->
+  <div id="sec-tabs" class="hidden md:grid grid-cols-3 gap-2 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200">
+    <button onclick="switchTab('checklist')" id="tab-checklist" class="tab-btn px-4 py-2.5 rounded-xl text-left transition bg-white shadow-sm border border-slate-200">
+      <div class="text-sm font-bold text-red-700">1. เช็กวิชาที่เรียนแล้ว</div>
+      <div class="text-[11px] text-slate-500">ติ๊กวิชาที่ผ่านเพื่อดูหน่วยกิตที่เหลือ</div>
+    </button>
+    <button onclick="switchTab('planner')" id="tab-planner" class="tab-btn px-4 py-2.5 rounded-xl text-left transition hover:bg-white/60">
+      <div class="text-sm font-semibold text-slate-700">2. วางแผน 4 ปี</div>
+      <div class="text-[11px] text-slate-500">จัดวิชาลงแต่ละเทอม หรือใช้แผนสำเร็จรูป/AI</div>
+    </button>
+    <button onclick="switchTab('timetable')" id="tab-timetable" class="tab-btn px-4 py-2.5 rounded-xl text-left transition hover:bg-white/60">
+      <div class="text-sm font-semibold text-slate-700">3. ตารางเรียน & สอบ</div>
+      <div class="text-[11px] text-slate-500">เลือก Section ดูเวลาเรียน-สอบชนแยกตามเทอม</div>
+    </button>
+  </div>
+
+  <!-- TAB 1: Notion-Style Checklist -->
+  <section id="view-checklist" class="space-y-4">
+    <!-- Clean Search & Clear Bar -->
+    <div id="checklistToolbar" class="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h3 class="font-semibold text-sm text-slate-900">เช็กรายวิชาที่เรียนผ่านแล้ว</h3>
+          <p class="text-xs text-slate-500">ติ๊กช่องสี่เหลี่ยมหน้าวิชาที่ผ่านแล้ว เพื่อคำนวณหน่วยกิตและคัดเฉพาะวิชาที่เหลือไปหน้าวางแผน</p>
+        </div>
+        <button onclick="clearAllCheckedCourses()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-red-100 hover:text-red-700 text-slate-600 text-xs font-semibold rounded-lg">
+          <svg class="ic"><use href="#i-trash"/></svg> ล้างที่ติ๊กทั้งหมด
+        </button>
+      </div>
+      <input id="searchCourseInput" oninput="renderChecklist()" type="text" placeholder="ค้นหารหัสวิชา หรือชื่อวิชา..."
+        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+    </div>
+
+    <!-- Free Electives Moved Up for Visibility -->
+    <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2.5">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h3 class="font-semibold text-sm text-slate-900">วิชาเลือกเสรี (6 หน่วยกิต)</h3>
+          <p class="text-xs text-slate-500">กรอกวิชาเสรีที่เรียนแล้ว (วิชานอกสาขาเอก หรือวิชา มธ. ที่ไม่ใช่รหัส 100 ของวิชาศึกษาทั่วไป)</p>
+        </div>
+        <span id="freeElecBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0 / 6 นก.</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <input id="freeCodeInput" type="text" placeholder="รหัส/ชื่อวิชา เช่น JP171 ภาษาญี่ปุ่น" class="flex-1 min-w-[180px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
+        <input id="freeCreditInput" type="number" step="0.5" min="1" max="6" value="3" class="w-20 px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
+        <button onclick="addFreeElective()" class="px-4 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg">+ เพิ่มวิชาเสรี</button>
+      </div>
+      <div id="freeElecList" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- วิชาศึกษาทั่วไป (30 นก.) -->
+    <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h3 class="font-semibold text-sm text-slate-900">เงื่อนไขวิชาศึกษาทั่วไป (30 หน่วยกิต)</h3>
+          <p class="text-xs text-slate-500">ต้องเรียนครบทั้ง 5 กลุ่มบังคับ + เลือกเรียนวิชาศึกษาทั่วไปหมวดใดก็ได้อีก 1 วิชา</p>
+        </div>
+        <span id="genEdRuleBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0 / 30 นก.</span>
+      </div>
+      <div id="genEdRulesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+      <div class="pt-2 border-t border-slate-100 space-y-2">
+        <p class="text-xs font-semibold text-slate-700">วิชาศึกษาทั่วไปเลือกเพิ่ม (หมวดใดก็ได้ 1 วิชา / 3 นก.)</p>
+        <div class="flex flex-wrap gap-2">
+          <input id="genEdExtraCode" type="text" placeholder="เช่น TU105, TU110 หรือวิชาศึกษาทั่วไปอื่นๆ" class="flex-1 min-w-[180px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
+          <input id="genEdExtraCredit" type="number" step="0.5" min="1" max="6" value="3" class="w-20 px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
+          <button onclick="addGenEdExtra()" class="px-4 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg">+ เพิ่มวิชา</button>
+        </div>
+        <div id="genEdExtraList" class="flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+
+    <!-- MK Extra Minor Course (Shortened Title) -->
+    <div id="mkMinorExtraBox" class="hidden bg-[#fde0ec]/40 p-4 rounded-xl border border-pink-200 space-y-2.5">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h3 class="font-semibold text-sm text-slate-900">วิชาเลือกเสริมสำหรับเอกการตลาด (3 นก.)</h3>
+          <p class="text-xs text-slate-600">เอกการตลาดต้องเก็บหมวดโท/เลือก 18 นก. หากลงวิชาโท 15 นก. ให้กรอกวิชาเสริมอีก 3 นก. ที่นี่</p>
+        </div>
+        <span id="mkMinorExtraBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-white text-pink-700 border border-pink-200">0 / 3 นก.</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <input id="mkMinorCodeInput" type="text" placeholder="รหัส/ชื่อวิชา เช่น BA321, MK327" class="flex-1 min-w-[180px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
+        <input id="mkMinorCreditInput" type="number" step="0.5" min="1" max="6" value="3" class="w-20 px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
+        <button onclick="addMkMinorExtra()" class="px-4 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg">+ เพิ่มวิชาเสริม</button>
+      </div>
+      <div id="mkMinorExtraList" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- Categorized Accordions -->
+    <div id="checklistAccordion" class="space-y-3"></div>
+  </section>
+
+  <!-- TAB 2: Linear-Style 4-Year Planner (Cleaner + Collapsible Compare + 1-Click Plan) -->
+  <section id="view-planner" class="hidden space-y-4">
+    <!-- Collapsible Plan Comparison -->
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+      <button onclick="togglePlanCompare()" class="w-full px-4 py-3 flex justify-between items-center bg-slate-50/70 hover:bg-slate-100/70 text-sm font-semibold text-slate-800">
+        <span>เปรียบเทียบแผนการเรียน (แผน 1 vs แผน 2 vs แผน 3)</span>
+        <span id="compareToggleLabel" class="text-xs text-red-700">แสดงตาราง ▾</span>
+      </button>
+      <div id="planCompareWrap" class="hidden p-4 overflow-x-auto border-t border-slate-100">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="py-2 px-2">แผน</th>
+              <th class="py-2 px-2">หน่วยกิตที่วางแผน</th>
+              <th class="py-2 px-2">เฉลี่ย/เทอม</th>
+              <th class="py-2 px-2">คาดการณ์ปีจบ & ความครบถ้วน</th>
+              <th class="py-2 px-2">สถานะตัวต่อ & คำแนะนำ</th>
+            </tr>
+          </thead>
+          <tbody id="planComparisonBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Planner Toolbar -->
+    <div id="plannerToolbar" class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-xs font-semibold text-slate-500 mr-1">แผน:</span>
+        <button onclick="switchPlan(1)" id="planBtn-1" class="plan-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white">แผน 1</button>
+        <button onclick="switchPlan(2)" id="planBtn-2" class="plan-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600">แผน 2</button>
+        <button onclick="switchPlan(3)" id="planBtn-3" class="plan-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600">แผน 3</button>
+        <select id="copyPlanSelect" onchange="copyCurrentPlanTo(this.value)" class="ml-1 px-2.5 py-1 text-xs border border-slate-300 rounded-lg">
+          <option value="">คัดลอกแผนไป...</option>
+          <option value="1">ไป แผน 1</option><option value="2">ไป แผน 2</option><option value="3">ไป แผน 3</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button onclick="applyRecommendedPlan()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-wise-lime hover:opacity-90 text-wise-ink text-xs font-bold rounded-lg">
+          <svg class="ic"><use href="#i-zap"/></svg> ใช้แผนแนะนำ (1 คลิก)
+        </button>
+        <button onclick="openAIPrefModal()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg">
+          <svg class="ic"><use href="#i-sparkles"/></svg> ให้ AI จัดแผน
+        </button>
+        <button onclick="toggleSummerTerms()" id="toggleSummerBtn" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium rounded-lg">ซัมเมอร์</button>
+        <button onclick="toggleYear5()" id="toggleYear5Btn" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">+ ปี 5</button>
+        <button onclick="clearCurrentPlan()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-red-100 hover:text-red-700 text-slate-600 text-xs rounded-lg">ล้าง</button>
+      </div>
+    </div>
+
+    <div id="aiAdviceBox" class="hidden bg-slate-100 border border-slate-200 p-3.5 rounded-xl text-sm text-slate-800">
+      <span class="font-semibold inline-flex items-center gap-1"><svg class="ic"><use href="#i-sparkles"/></svg> คำแนะนำ:</span> <span id="aiAdviceText"></span>
+    </div>
+
+    <div id="plannerWorkspace" class="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
+      <div class="bg-white p-3.5 rounded-xl border border-slate-200 lg:sticky lg:top-16 max-h-[78vh] flex flex-col gap-2.5">
+        <div class="flex justify-between items-center">
+          <h3 class="font-semibold text-sm text-slate-900">วิชาที่ต้องลงเพิ่ม</h3>
+          <button onclick="toggleCustomCourseForm()" class="text-xs font-semibold text-red-700 hover:underline">+ วิชานอกคณะ</button>
+        </div>
+
+        <div id="customCourseForm" class="hidden p-2.5 bg-slate-50 rounded-lg border border-slate-200 space-y-2 text-xs">
+          <input id="custPlanCode" type="text" placeholder="รหัสวิชา เช่น JP171" class="w-full px-2 py-1 border border-slate-300 rounded">
+          <input id="custPlanName" type="text" placeholder="ชื่อวิชา (ไม่บังคับ)" class="w-full px-2 py-1 border border-slate-300 rounded">
+          <div class="flex gap-1.5">
+            <input id="custPlanCredits" type="number" step="0.5" value="3" class="w-16 px-2 py-1 border border-slate-300 rounded">
+            <select id="custPlanTerm" class="flex-1 px-2 py-1 border border-slate-300 rounded"></select>
+          </div>
+          <button onclick="addCustomPlanCourse()" class="w-full py-1.5 bg-slate-900 text-white font-semibold rounded">เพิ่มลงเทอม</button>
+        </div>
+
+        <select id="poolCategoryFilter" onchange="renderPlanner()" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg">
+          <option value="ALL">ทุกหมวดวิชา</option>
+          <option value="Core">วิชาแกนร่วมบังคับ</option>
+          <option value="Major_Core">วิชาเอกบังคับ</option>
+          <option value="Major_Elec">วิชาเอกเลือก</option>
+          <option value="GenEd">วิชาศึกษาทั่วไป</option>
+          <option value="Faculty_Elec">วิชากลางคณะ</option>
+        </select>
+        <div id="unplannedPool" class="space-y-2 overflow-y-auto flex-1 min-h-[120px] pr-1" ondragover="allowDrop(event)" ondrop="dropToPool(event)"></div>
+      </div>
+
+      <div id="semestersGrid" class="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Multi-Term Timetable (Term 1/2 Filtered + Instructor + Clear Exam Cards) -->
+  <section id="view-timetable" class="hidden space-y-4">
+    <div id="timetableToolbar" class="bg-white p-4 rounded-2xl border border-slate-200 space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h3 class="font-semibold text-slate-900">จัดตารางเรียน & สอบ</h3>
+          <select id="ttTermSelect" onchange="onTimetableTermChange()" class="px-3 py-1.5 text-sm font-semibold border border-slate-300 rounded-xl bg-slate-50"></select>
+          <button onclick="openCustomTimetableModal()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold rounded-full">
+            <svg class="ic"><use href="#i-plus"/></svg> เพิ่มวิชานอกคณะเอง
+          </button>
+        </div>
+        <div id="examClashAlert" class="hidden px-3 py-1.5 bg-red-100 text-red-700 text-xs font-semibold rounded-full"></div>
+      </div>
+
+      <div id="studyOverviewDashboard" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 max-h-[75vh] flex flex-col space-y-3">
+        <div>
+          <h4 class="font-semibold text-xs text-slate-700 mb-1">วิชาที่วางไว้ในเทอมนี้ <span class="font-normal text-slate-400">(คลิกชื่อวิชาเพื่อกรองดู Section ด้านล่าง)</span></h4>
+          <div id="plannedQueueChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <input id="searchSectionInput" oninput="renderTimetable()" type="text" placeholder="ค้นหารหัสวิชาใน Section..."
+          class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg">
+        <div id="sectionList" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
+      </div>
+
+      <div class="lg:col-span-2 space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 overflow-x-auto">
+          <div class="flex justify-between items-center mb-3">
+            <h4 class="font-semibold text-sm text-slate-800">ตารางเรียนรายสัปดาห์ (08:00 – 19:30)</h4>
+            <button onclick="clearCurrentTermSections()" class="text-xs text-slate-400 hover:text-red-600">ล้างตารางเทอมนี้</button>
+          </div>
+          <div id="visualTimetable" class="min-w-[640px]"></div>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h4 class="font-semibold text-sm text-slate-800">ตารางสอบ (เรียงตามวันที่จริง)</h4>
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-xs">
+              <button onclick="setExamView('grid')" id="examViewGridBtn" class="px-3 py-1 rounded-md font-semibold bg-white shadow-sm text-slate-900">ตารางกริด</button>
+              <button onclick="setExamView('calendar')" id="examViewCalBtn" class="px-3 py-1 rounded-md font-medium text-slate-600">การ์ดปฏิทิน</button>
+            </div>
+          </div>
+          <div id="examScheduleView"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Mobile Bottom Nav -->
+<nav id="mobileNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 flex" style="padding-bottom:env(safe-area-inset-bottom)">
+  <button id="mtab-checklist" onclick="switchTab('checklist')" class="mtab is-active"><svg class="ic !w-5 !h-5"><use href="#i-tasks"/></svg><span>เช็กวิชา</span></button>
+  <button id="mtab-planner" onclick="switchTab('planner')" class="mtab"><svg class="ic !w-5 !h-5"><use href="#i-grid"/></svg><span>วางแผน</span></button>
+  <button id="mtab-timetable" onclick="switchTab('timetable')" class="mtab"><svg class="ic !w-5 !h-5"><use href="#i-cal"/></svg><span>ตารางเรียน</span></button>
+</nav>
+
+<!-- Compact 4-Step Spotlight Tutorial -->
+<div id="spotlightCard" class="hidden fixed z-[60] bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 w-[90vw] max-w-sm bg-white rounded-2xl p-4 shadow-2xl border-2 border-red-700 space-y-2">
+  <div class="flex justify-between items-center">
+    <span id="spotStepBadge" class="text-[11px] font-bold px-2 py-0.5 bg-red-100 text-red-700 rounded-full">1 / 4</span>
+    <button onclick="endSpotlightTutorial()" class="text-xs text-slate-400 hover:text-slate-700">ข้าม</button>
+  </div>
+  <h4 id="spotTitle" class="font-bold text-sm text-slate-900"></h4>
+  <p id="spotDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+  <div class="flex justify-between items-center pt-1">
+    <button id="spotPrevBtn" onclick="moveSpotlight(-1)" class="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full">ย้อนกลับ</button>
+    <button id="spotNextBtn" onclick="moveSpotlight(1)" class="px-4 py-1 bg-red-700 hover:bg-red-800 text-white text-xs font-semibold rounded-full">ถัดไป →</button>
+  </div>
+</div>
+
+<!-- Course Reviews Community Modal -->
+<div id="reviewModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+    <div class="flex justify-between items-center">
+      <div>
+        <h3 id="revCourseTitle" class="font-bold text-base text-slate-900">รีวิวรายวิชา</h3>
+        <p class="text-xs text-slate-500">แชร์ประสบการณ์เรียน/อาจารย์/งานกลุ่ม เพื่อช่วยเพื่อนวางแผน</p>
+      </div>
+      <button onclick="closeReviewModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+    </div>
+    <div id="reviewList" class="space-y-2 overflow-y-auto flex-1 pr-1 min-h-[100px]"></div>
+    <div class="pt-3 border-t border-slate-100 space-y-2">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="font-semibold text-slate-700">ให้คะแนน:</span>
+        <select id="revRating" class="px-2 py-1 border border-slate-300 rounded-lg !min-h-0">
+          <option value="5">⭐⭐⭐⭐⭐ (5)</option><option value="4">⭐⭐⭐⭐ (4)</option>
+          <option value="3">⭐⭐⭐ (3)</option><option value="2">⭐⭐ (2)</option><option value="1">⭐ (1)</option>
+        </select>
+      </div>
+      <textarea id="revComment" rows="2" placeholder="เขียนรีวิวสั้นๆ เช่น อาจารย์สอนดี งานกลุ่มไม่หนัก..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+      <button onclick="submitCourseReview()" class="w-full h-9 bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold rounded-full">ส่งรีวิว</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Preferences Modal (All 7 Days) -->
+<div id="aiPrefModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-lg text-slate-900 inline-flex items-center gap-1.5"><svg class="ic text-red-700"><use href="#i-sparkles"/></svg> ตั้งค่าให้ AI ช่วยจัดแผน</h3>
+      <button onclick="closeAIPrefModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+    </div>
+    <div class="space-y-3 text-sm">
+      <div>
+        <label class="text-xs text-slate-600 block mb-1">เป้าหมายการเรียนจบ</label>
+        <select id="aiPrefGoal" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+          <option value="3.5">จบเร็วที่สุด (3.5 ปี)</option><option value="4" selected>จบตามเกณฑ์สมดุล (4 ปี)</option><option value="4.5">เรียนสบายๆ (4.5 ปี)</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-600 block mb-1">หน่วยกิตสูงสุดต่อเทอม</label>
+        <select id="aiPrefMaxCr" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+          <option value="15">15 หน่วยกิต (5 วิชา)</option><option value="18" selected>18 หน่วยกิต (6 วิชา - แนะนำ)</option><option value="21">21 หน่วยกิต (7 วิชา)</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-600 block mb-1">วันหยุดที่อยากเว้นว่าง (ถ้าทำได้)</label>
+        <select id="aiPrefFreeDay" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+          <option value="">ไม่จำกัด</option>
+          <option value="จันทร์">วันจันทร์</option><option value="อังคาร">วันอังคาร</option><option value="พุธ">วันพุธ</option>
+          <option value="พฤหัสบดี">วันพฤหัสบดี</option><option value="ศุกร์">วันศุกร์</option><option value="เสาร์">วันเสาร์</option><option value="อาทิตย์">วันอาทิตย์</option>
+        </select>
+      </div>
+      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+        <input id="aiPrefSummer" type="checkbox" class="w-4 h-4 accent-red-700"> อนุญาตให้จัดลงภาคฤดูร้อน (Summer) ได้
+      </label>
+    </div>
+    <button onclick="confirmRunAIPlanner()" class="w-full h-11 bg-slate-900 hover:bg-slate-700 text-white text-sm font-semibold rounded-full">เริ่มจัดแผนด้วย AI</button>
+  </div>
+</div>
+
+<!-- Custom Timetable Course Modal -->
+<div id="customTTModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-3 shadow-2xl">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-base text-slate-900">เพิ่มวิชานอกคณะลงตารางเรียน</h3>
+      <button onclick="closeCustomTimetableModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+    </div>
+    <div class="space-y-2.5 text-xs">
+      <input id="cttCode" type="text" placeholder="รหัสวิชา เช่น JP171" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+      <div class="grid grid-cols-3 gap-2">
+        <select id="cttDay" class="px-2 py-2 border border-slate-300 rounded-xl">
+          <option value="Mon">จันทร์</option><option value="Tue">อังคาร</option><option value="Wed">พุธ</option>
+          <option value="Thu">พฤหัสฯ</option><option value="Fri">ศุกร์</option><option value="Sat">เสาร์</option><option value="Sun">อาทิตย์</option>
+        </select>
+        <input id="cttStart" type="time" value="09:30" class="px-2 py-2 border border-slate-300 rounded-xl">
+        <input id="cttEnd" type="time" value="11:00" class="px-2 py-2 border border-slate-300 rounded-xl">
+      </div>
+      <p class="font-semibold text-slate-600 pt-1">วัน-เวลาสอบกลางภาค (ไม่บังคับ)</p>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="cttMidDate" type="date" class="px-2 py-1.5 border border-slate-300 rounded-xl">
+        <input id="cttMidTime" type="text" placeholder="เช่น 09:00-11:00" class="px-2 py-1.5 border border-slate-300 rounded-xl">
+      </div>
+      <p class="font-semibold text-slate-600 pt-1">วัน-เวลาสอบปลายภาค (ไม่บังคับ)</p>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="cttFinDate" type="date" class="px-2 py-1.5 border border-slate-300 rounded-xl">
+        <input id="cttFinTime" type="text" placeholder="เช่น 13:00-16:00" class="px-2 py-1.5 border border-slate-300 rounded-xl">
+      </div>
+    </div>
+    <button onclick="saveCustomTimetableCourse()" class="w-full h-10 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-full mt-2">เพิ่มลงตารางเรียน</button>
+  </div>
+</div>
+
+<!-- Auth Modal -->
+<div id="authModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-lg text-slate-900">เข้าสู่ระบบ / สมัครบัญชี</h3>
+      <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+    </div>
+    <p class="text-xs text-slate-500">ไม่ต้องใช้รหัสนักศึกษา ตั้ง Username & Password เพื่อบันทึกแผนขึ้น Cloud และเปิดดูข้ามเครื่องได้ทันที</p>
+    <div class="space-y-3">
+      <div><label class="text-xs font-medium text-slate-700 block mb-1">Username (อย่างน้อย 3 ตัวอักษร)</label><input id="authUsername" type="text" placeholder="เช่น champ_mkt" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></div>
+      <div><label class="text-xs font-medium text-slate-700 block mb-1">Password (อย่างน้อย 4 ตัวอักษร)</label><input id="authPassword" type="password" onkeydown="if(event.key==='Enter')submitAuth()" placeholder="••••••" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></div>
+    </div>
+    <p id="authError" role="alert" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+    <button onclick="submitAuth()" class="w-full h-11 bg-red-700 hover:bg-red-800 text-white text-sm font-semibold rounded-full">เข้าสู่ระบบ / สมัครสมาชิก</button>
+    <button onclick="closeAuthModal()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium rounded-full">ใช้งานแบบผู้เยี่ยมชมไปก่อน (ไม่ต้องสมัคร)</button>
+  </div>
+</div>
+
+<!-- Shareable Summary Card Modal (9:16 Wise Style + Pixel Art) -->
+<div id="summaryModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-xs w-full p-5 space-y-4 shadow-2xl">
+    <div id="captureCard" class="rounded-3xl p-6 bg-wise-ink text-white space-y-4 shadow-lg aspect-[9/15] flex flex-col justify-between">
+      <div class="flex justify-between items-center">
+        <span class="text-[11px] font-bold tracking-wider uppercase bg-wise-lime text-wise-ink px-3 py-1 rounded-full">TBS Study Planner</span>
+        <span class="text-xs text-slate-400">2566</span>
+      </div>
+      <div class="flex flex-col items-center text-center space-y-2 py-1">
+        <div id="cardPixelAvatar" class="w-24 h-24 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center p-2"></div>
+        <p id="cardPersona" class="text-xs font-bold text-wise-lime uppercase tracking-wide">สายวางแผนสมดุล</p>
+        <h3 id="cardUserName" class="text-xl font-extrabold leading-tight">นักศึกษา TBS</h3>
+        <p id="cardTrack" class="text-xs text-slate-300">เอกการตลาด</p>
+      </div>
+      <div class="bg-white/10 rounded-2xl p-4 space-y-2.5">
+        <div class="flex justify-between items-end">
+          <div><p class="text-[11px] text-slate-400">ความคืบหน้าสะสม</p><p id="cardPercent" class="num text-3xl font-extrabold text-wise-lime">0%</p></div>
+          <div class="text-right"><p class="text-[11px] text-slate-400">คาดว่าจะเรียนจบ</p><p id="cardGrad" class="text-sm font-bold text-white">4 ปี</p></div>
+        </div>
+        <div class="w-full bg-white/15 h-2 rounded-full overflow-hidden"><div id="cardBar" class="bg-wise-lime h-2 rounded-full" style="width:0%"></div></div>
+      </div>
+      <div class="text-[11px] text-slate-400 flex justify-between pt-2.5 border-t border-white/10">
+        <span id="cardCredits">0 / 135 หน่วยกิต</span><span>#TBSStudyPlanner #TU</span>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="downloadSummaryCard()" class="flex-1 h-10 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-full">⬇️ บันทึกรูป IG Story</button>
+      <button onclick="closeSummaryCard()" class="px-4 h-10 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-full">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwN5nww5bpJSm34sgUHTUKB65H6IO0JUTyN5dN2yyI97A4Iq-GBBqrVzPkJvFYPv_N4Ow/exec';
+  async function callAPI(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    return JSON.parse(text);
+  }
+
+  const ico = (n, c = '') => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  function toast(msg, type = 'info') {
+    const root = document.getElementById('toastRoot'); if (!root) return;
+    const el = document.createElement('div');
+    el.className = `toast pointer-events-auto flex items-center gap-2 max-w-[92vw] px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-white shadow-lg ${type === 'error' ? 'bg-red-700' : 'bg-slate-900'}`;
+    el.innerHTML = ico(type === 'error' ? 'alert' : 'check', type === 'success' ? 'text-emerald-300' : '') + `<span>${msg}</span>`;
+    root.appendChild(el);
+    setTimeout(() => el.remove(), type === 'error' ? 5000 : 3000);
+  }
+
+  const BASE_SEMESTERS = ['Y1T1','Y1T2','Y1S','Y2T1','Y2T2','Y2S','Y3T1','Y3T2','Y3S','Y4T1','Y4T2','Y4S','Y5T1','Y5T2'];
+  const SEM_LABELS = {
+    Y1T1:'ปี 1 เทอม 1', Y1T2:'ปี 1 เทอม 2', Y1S:'ปี 1 ซัมเมอร์', Y2T1:'ปี 2 เทอม 1', Y2T2:'ปี 2 เทอม 2', Y2S:'ปี 2 ซัมเมอร์',
+    Y3T1:'ปี 3 เทอม 1', Y3T2:'ปี 3 เทอม 2', Y3S:'ปี 3 ซัมเมอร์', Y4T1:'ปี 4 เทอม 1', Y4T2:'ปี 4 เทอม 2', Y4S:'ปี 4 ซัมเมอร์', Y5T1:'ปี 5 เทอม 1', Y5T2:'ปี 5 เทอม 2'
+  };
+  const CAT_META = {
+    GenEd:        { label:'วิชาศึกษาทั่วไป', tint:'bg-[#dcecfa] text-blue-900', target:30 },
+    Core:         { label:'วิชาแกนร่วมบังคับ', tint:'bg-[#d9f3e1] text-emerald-900', target:45 },
+    Major_Core:   { label:'วิชาเอกบังคับ', tint:'bg-[#ffe8d4] text-orange-900', target:36 },
+    Major_Elec:   { label:'วิชาเอกเลือก', tint:'bg-[#fef7d6] text-amber-900', target:0 },
+    Minor:        { label:'วิชาโท / เลือก', tint:'bg-[#e6e0f5] text-purple-900', target:18 },
+    Faculty_Elec: { label:'วิชากลางคณะ', tint:'bg-slate-100 text-slate-700', target:0 }
+  };
+  const NO_MAJOR_ELEC_MAJORS = ['MK', 'RB'];
+  const INTERNSHIP_CODES = ['OM319','BA322','FN399','HR322','HR425','ER322','ER423','IB498','LO498','IT498','RB316'];
+
+  let state = {
+    courses: [], rules: [], sections: [], reviews: [],
+    auth: { loggedIn: false, username: '', password: '' },
+    studyMode: 'SINGLE', major: 'MK', minor: 'NONE',
+    entryYear: '2567', currentTerm: 'Y2T1', targetGradYears: '4',
+    passedCourses: {}, freeElectives: [], genEdExtra: [], mkMinorExtra: [], customCourses: [],
+    activePlan: 1, plans: { 1: {}, 2: {}, 3: {} },
+    showSummer: false, showYear5: false, showPlanCompare: false,
+    timetablesByTerm: {}, activeTTTerm: 'Y2T1', examView: 'grid',
+    openAccordions: { Core: true, Major_Core: true },
+    activeReviewCode: ''
+  };
+
+  let cfgOpen = (localStorage.getItem('tbs_v3_cfg_open') ?? '1') === '1';
+
+  window.onload = async () => {
+    try {
+      showLoading('กำลังโหลดข้อมูลหลักสูตร...');
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      state.courses = (data.courses || []).sort((a,b) => String(a.Course_Code).localeCompare(String(b.Course_Code)));
+      state.rules = data.rules || [];
+      state.sections = data.sections || [];
+      state.reviews = data.reviews || [];
+      loadLocalState();
+      syncConfigUI();
+      populateTermDropdowns();
+      hideLoading();
+      renderAll();
+    } catch (err) {
+      toast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+      hideLoading();
+    }
+  };
+
+  function showLoading(msg) { document.getElementById('loadingText').innerText = msg || 'กำลังประมวลผล...'; document.getElementById('loadingOverlay').classList.remove('hidden'); }
+  function hideLoading() { document.getElementById('loadingOverlay').classList.add('hidden'); }
+
+  function saveLocalState() {
+    const { courses, rules, sections, reviews, auth, ...toSave } = state;
+    localStorage.setItem('tbs_study_planner_v3', JSON.stringify(toSave));
+  }
+  function loadLocalState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('tbs_study_planner_v3') || localStorage.getItem('tbs_study_planner_v2') || 'null');
+      if (saved) Object.assign(state, saved);
+      if (!state.timetablesByTerm) state.timetablesByTerm = {};
+      if (!state.activeTTTerm) state.activeTTTerm = state.currentTerm || 'Y2T1';
+    } catch (e) {}
+  }
+
+  function syncConfigUI() {
+    document.getElementById('studyModeSelect').value = state.studyMode;
+    document.getElementById('majorSelect').value = state.major;
+    document.getElementById('minorSelect').value = state.minor;
+    document.getElementById('entryYearSelect').value = state.entryYear;
+    document.getElementById('currentTermSelect').value = state.currentTerm;
+    document.getElementById('targetGradSelect').value = state.targetGradYears;
+  }
+  function populateTermDropdowns() {
+    const opts = BASE_SEMESTERS.map(s => `<option value="${s}">${SEM_LABELS[s]}</option>`).join('');
+    document.getElementById('custPlanTerm').innerHTML = opts;
+    document.getElementById('custPlanTerm').value = state.currentTerm;
+    document.getElementById('ttTermSelect').innerHTML = opts;
+    document.getElementById('ttTermSelect').value = state.activeTTTerm || state.currentTerm;
+  }
+
+  function toggleConfig() { cfgOpen = !cfgOpen; localStorage.setItem('tbs_v3_cfg_open', cfgOpen ? '1' : '0'); renderConfigSummary(); }
+  function renderConfigSummary() {
+    const sel = id => (document.getElementById(id).selectedOptions[0] || {}).text || '';
+    document.getElementById('configBody').classList.toggle('hidden', !cfgOpen);
+    const s = document.getElementById('configSummary');
+    s.classList.toggle('hidden', cfgOpen);
+    s.textContent = [sel('studyModeSelect'), 'เอก ' + sel('majorSelect'), state.minor === 'NONE' ? 'ไม่ลงโท' : 'โท ' + sel('minorSelect'), 'เข้าปี ' + state.entryYear, 'ตอนนี้ ' + sel('currentTermSelect'), 'เป้า ' + sel('targetGradSelect')].join(' • ');
+    document.getElementById('cfgToggleBtn').textContent = cfgOpen ? 'ซ่อน' : 'แก้ไข';
+  }
+
+  function onConfigChange() {
+    state.studyMode = document.getElementById('studyModeSelect').value;
+    state.major = document.getElementById('majorSelect').value;
+    state.minor = document.getElementById('minorSelect').value;
+    state.entryYear = document.getElementById('entryYearSelect').value;
+    state.currentTerm = document.getElementById('currentTermSelect').value;
+    state.targetGradYears = document.getElementById('targetGradSelect').value;
+    document.getElementById('doubleCountWarning').classList.toggle('hidden', !(state.minor !== 'NONE' && state.minor === state.major));
+    saveLocalState(); renderAll();
+  }
+
+  function getAllCourses() { return [...state.courses, ...(state.customCourses || [])]; }
+  function getFilteredCourses() {
+    return getAllCourses().filter(c => {
+      const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+      return owner === 'ALL' || owner === state.major || (state.minor !== 'NONE' && owner === state.minor);
+    });
+  }
+  function getTargetCredits() { return state.studyMode === 'DOUBLE' ? 150 : 135; }
+  function isCoursePassed(code) { return state.passedCourses[code] === 'PASS'; }
+
+  function classifyBucket(c) {
+    const owner = String(c.Track_Owner || '').toUpperCase();
+    if (c.Category === 'GenEd') return 'GenEd';
+    if (c.Category === 'Core') return 'Core';
+    if (owner === state.major) {
+      if (c.Category === 'Major_Elec' && NO_MAJOR_ELEC_MAJORS.includes(state.major)) return 'MinorElec';
+      return 'Major';
+    }
+    return 'MinorElec';
+  }
+
+  function switchTab(tab) {
+    ['checklist','planner','timetable'].forEach(t => {
+      document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+      const btn = document.getElementById('tab-' + t);
+      if (btn) {
+        btn.className = t === tab
+          ? 'tab-btn px-4 py-2.5 rounded-xl text-left transition bg-white shadow-sm border border-slate-200'
+          : 'tab-btn px-4 py-2.5 rounded-xl text-left transition hover:bg-white/60';
+        btn.querySelector('div').className = t === tab ? 'text-sm font-bold text-red-700' : 'text-sm font-semibold text-slate-700';
+      }
+      const mb = document.getElementById('mtab-' + t);
+      if (mb) mb.classList.toggle('is-active', t === tab);
+    });
+    if (tab === 'planner') renderPlanner();
+    if (tab === 'timetable') renderTimetable();
+  }
+
+  function renderAll() {
+    updateDashboard();
+    renderGenEdRules();
+    renderChecklist();
+    renderExtraBoxes();
+    renderPlanner();
+    renderTimetable();
+    renderConfigSummary();
+  }
+
+  function evaluateGenEd() {
+    const has = code => isCoursePassed(code);
+    const r1 = has('TU101') || has('TU109');
+    const r2 = has('TU102') && has('TU106') && has('LAS101') && has('EL105');
+    const r3 = has('TU103') || has('TU107');
+    const r4 = has('EL125') && has('EL295');
+    const r5 = has('TU100');
+    const extraCr = (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    const r6 = extraCr >= 3;
+    return { r1, r2, r3, r4, r5, r6, allMet: r1 && r2 && r3 && r4 && r5 && r6, extraCr };
+  }
+
+  function renderGenEdRules() {
+    const g = evaluateGenEd();
+    const items = [
+      { label:'ความเท่าทันโลก (TU101 หรือ TU109)', ok:g.r1 },
+      { label:'สุนทรียะฯ (TU102, TU106, LAS101, EL105)', ok:g.r2 },
+      { label:'คณิตฯ/เทคโน (TU103 หรือ TU107)', ok:g.r3 },
+      { label:'สุขภาวะฯ (EL125, EL295)', ok:g.r4 },
+      { label:'บริการสังคม (TU100)', ok:g.r5 },
+      { label:'เลือกเพิ่มหมวดใดก็ได้ 1 วิชา (3 นก.)', ok:g.r6 }
+    ];
+    document.getElementById('genEdRulesGrid').innerHTML = items.map(it => `
+      <div class="px-3 py-2 rounded-lg border flex items-center gap-2 ${it.ok ? 'bg-[#d9f3e1]/60 border-emerald-200 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+        ${ico(it.ok ? 'ok' : 'alert', it.ok ? 'text-emerald-600' : 'text-slate-400')}
+        <span class="truncate">${it.label}</span>
+      </div>`).join('');
+
+    let genEdCr = g.extraCr;
+    state.courses.forEach(c => { if (c.Category === 'GenEd' && isCoursePassed(c.Course_Code)) genEdCr += Number(c.Credits || 3); });
+    const badge = document.getElementById('genEdRuleBadge');
+    badge.innerText = `${genEdCr} / 30 นก.` + (g.allMet && genEdCr >= 30 ? ' ✓ ครบ' : '');
+    badge.className = (g.allMet && genEdCr >= 30) ? 'px-3 py-1 rounded-full text-xs font-bold bg-[#d9f3e1] text-emerald-800' : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+  }
+
+  function updateDashboard() {
+    const targetCredits = getTargetCredits();
+    let earned = 0, passedCount = 0;
+    const catEarned = { GenEd: 0, Core: 0, Major: 0, MinorElec: 0, Free: 0 };
+    const catPlanned = { GenEd: 0, Core: 0, Major: 0, MinorElec: 0, Free: 0 };
+
+    const allC = getAllCourses();
+    allC.forEach(c => {
+      if (isCoursePassed(c.Course_Code)) {
+        const cr = Number(c.Credits || 3);
+        earned += cr; passedCount++;
+        catEarned[classifyBucket(c)] += cr;
+      }
+    });
+
+    const genEdEx = (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    const mkMinEx = state.major === 'MK' ? (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0) : 0;
+    const freeCr = (state.freeElectives || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+
+    catEarned.GenEd += genEdEx; catEarned.MinorElec += mkMinEx; catEarned.Free += freeCr;
+    earned += (genEdEx + mkMinEx + freeCr);
+    passedCount += (state.genEdExtra.length + (state.major === 'MK' ? state.mkMinorExtra.length : 0) + state.freeElectives.length);
+
+    const activePlanObj = state.plans[state.activePlan] || {};
+    let plannedTotal = 0;
+    Object.values(activePlanObj).forEach(arr => (arr || []).forEach(code => {
+      if (isCoursePassed(code)) return;
+      const c = allC.find(x => x.Course_Code === code);
+      const cr = Number(c ? c.Credits : 3);
+      plannedTotal += cr;
+      catPlanned[c ? classifyBucket(c) : 'Free'] += cr;
+    }));
+
+    const pct = Math.min(100, Math.round((earned / targetCredits) * 100));
+    const ghostPct = Math.min(100, Math.round(((earned + plannedTotal) / targetCredits) * 100));
+    const remCr = Math.max(0, targetCredits - earned);
+
+    document.getElementById('creditText').innerText = `เก็บไปแล้ว ${earned} / ${targetCredits} หน่วยกิต (เหลือ ${remCr} นก.)`;
+    document.getElementById('plannedCreditLegend').innerText = plannedTotal;
+    document.getElementById('legendPlanNum').innerText = state.activePlan;
+    document.getElementById('percentBadge').innerText = `${pct}%`;
+    document.getElementById('progressBar').style.width = `${pct}%`;
+    document.getElementById('ghostProgressBar').style.width = `${ghostPct}%`;
+    document.getElementById('courseCountSummary').innerText = `ผ่านแล้ว ${passedCount} วิชา • เหลืออีกประมาณ ${Math.ceil(remCr / 3)} วิชา`;
+
+    const minorBarLabel = state.minor === 'NONE' ? 'วิชาเลือก' : (state.studyMode === 'DOUBLE' ? `เอก 2 (${state.minor})` : `โท ${state.minor}`);
+    const cats = [
+      { label:'ศึกษาทั่วไป', cur:catEarned.GenEd, plan:catPlanned.GenEd, max:30, bar:'bg-blue-600', ghost:'bg-blue-200' },
+      { label:'แกนร่วม', cur:catEarned.Core, plan:catPlanned.Core, max:45, bar:'bg-emerald-600', ghost:'bg-emerald-200' },
+      { label:`เอก ${state.major}`, cur:catEarned.Major, plan:catPlanned.Major, max:36, bar:'bg-red-600', ghost:'bg-red-200' },
+      { label:minorBarLabel, cur:catEarned.MinorElec, plan:catPlanned.MinorElec, max:18, bar:'bg-purple-600', ghost:'bg-purple-200' },
+      { label:'เลือกเสรี', cur:catEarned.Free, plan:catPlanned.Free, max:6, bar:'bg-amber-500', ghost:'bg-amber-200' }
+    ];
+    document.getElementById('categoryBars').innerHTML = cats.map(ct => {
+      const p = Math.min(100, Math.round((ct.cur / ct.max) * 100));
+      const gp = Math.min(100, Math.round(((ct.cur + ct.plan) / ct.max) * 100));
+      return `
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+          <div class="flex justify-between text-xs font-medium text-slate-700"><span class="truncate">${ct.label}</span><span class="num">${ct.cur}/${ct.max}</span></div>
+          <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden relative">
+            <div class="${ct.ghost} h-1.5 rounded-full absolute left-0 top-0" style="width:${gp}%"></div>
+            <div class="${ct.bar} h-1.5 rounded-full relative z-10" style="width:${p}%"></div>
+          </div>
+        </div>`;
+    }).join('');
+
+    const st = analyzePlan(activePlanObj, earned, targetCredits);
+    const gradYearTH = Number(state.entryYear) + Math.ceil(st.estYears) - 1;
+    document.getElementById('activePlanBadge').innerText = `แผนที่ ${state.activePlan}`;
+    document.getElementById('gradForecastText').innerText = remCr === 0 ? 'ครบหน่วยกิตแล้ว! 🎉' : st.isEmpty ? `คาดว่า ~${st.estYears} ปี (ยังไม่วางแผน)` : `${st.estYears} ปี (ปี ${gradYearTH})`;
+
+    const targetY = Number(state.targetGradYears);
+    const badge = document.getElementById('targetStatusBadge');
+    if (!st.isEmpty && st.shortfall > 0) {
+      badge.className = 'inline-block mt-2.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300';
+      badge.innerText = `วางแผนไม่ครบ (ขาดอีก ${st.shortfall} นก.)`;
+    } else if (st.estYears <= targetY) {
+      badge.className = 'inline-block mt-2.5 px-3 py-1 rounded-full text-xs font-semibold bg-wise-lime/20 text-wise-lime';
+      badge.innerText = `สอดคล้องกับเป้าหมาย ${targetY} ปี`;
+    } else {
+      badge.className = 'inline-block mt-2.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300';
+      badge.innerText = `ช้ากว่าเป้า ${targetY} ปี (แนะนำปรับแผน)`;
+    }
+  }
+
+  function analyzePlan(plan, earnedCredits, targetCredits) {
+    let plannedCr = 0, usedRegularSems = 0, warnings = 0, totalCourses = 0, lastSemKey = '';
+    const allC = getAllCourses(), curIdx = BASE_SEMESTERS.indexOf(state.currentTerm), roomSems = [];
+    BASE_SEMESTERS.forEach((sem, idx) => {
+      const codes = plan[sem] || [];
+      let semCr = 0;
+      if (codes.length > 0) {
+        totalCourses += codes.length; lastSemKey = sem;
+        if (!sem.endsWith('S')) usedRegularSems++;
+        codes.forEach(code => {
+          const c = allC.find(x => x.Course_Code === code);
+          const cr = Number(c ? c.Credits : 3);
+          semCr += cr; plannedCr += cr;
+          if (c && checkPrereqWarning(c, idx, plan, BASE_SEMESTERS)) warnings++;
+        });
+      }
+      if (idx > curIdx && !sem.endsWith('S') && !sem.startsWith('Y5') && semCr < 18) roomSems.push(SEM_LABELS[sem]);
+    });
+    const isEmpty = totalCourses === 0;
+    const remCreditsNeeded = Math.max(0, targetCredits - earnedCredits);
+    const shortfall = Math.max(0, remCreditsNeeded - plannedCr);
+    let estYears = 4;
+    if (isEmpty) {
+      const curY = Number(state.currentTerm[1]) - (state.currentTerm.endsWith('T1') ? 0.5 : 0);
+      estYears = Math.max(curY, curY + Math.ceil(remCreditsNeeded / 18) * 0.5);
+    } else {
+      const m = lastSemKey.match(/Y(\d)(T1|T2|S)/);
+      const planEndY = m ? (m[2] === 'T1' ? Number(m[1]) - 0.5 : Number(m[1])) : 4;
+      estYears = shortfall > 0 ? planEndY + Math.ceil(shortfall / 18) * 0.5 : planEndY;
+    }
+    const avg = usedRegularSems ? (plannedCr / usedRegularSems).toFixed(1) : '0';
+    const advice = (shortfall > 0 && !isEmpty) ? (roomSems.length ? `ยังลงเพิ่มได้ใน ${roomSems.slice(0,2).join(', ')}` : 'ลองเปิดซัมเมอร์หรือเพิ่มปีที่ 5') : '';
+    return { isEmpty, plannedCr, avg, estYears: Math.min(8, estYears), lastSem: SEM_LABELS[lastSemKey] || '-', warnings, shortfall, advice };
+  }
+
+  // TAB 1: Checklist + Review Button
+  function clearAllCheckedCourses() {
+    if (!Object.keys(state.passedCourses).length) return toast('ยังไม่มีวิชาที่ติ๊กไว้', 'info');
+    if (!confirm('ล้างวิชาที่ติ๊กผ่านไว้ทั้งหมดใช่หรือไม่?')) return;
+    state.passedCourses = {}; saveLocalState(); renderAll(); toast('ล้างรายการเรียบร้อย', 'success');
+  }
+
+  function renderChecklist() {
+    const q = (document.getElementById('searchCourseInput').value || '').toLowerCase();
+    const filtered = state.courses.filter(c => {
+      const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+      const matchTrack = owner === 'ALL' || owner === state.major || (state.minor !== 'NONE' && owner === state.minor);
+      return matchTrack && (String(c.Course_Code).toLowerCase().includes(q) || String(c.Course_Name_TH).toLowerCase().includes(q));
+    });
+
+    const groups = { GenEd: [], Core: [], Major_Core: [], Major_Elec: [], Minor: [], Faculty_Elec: [] };
+    filtered.forEach(c => {
+      const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+      if (state.minor !== 'NONE' && owner === state.minor && owner !== state.major) groups.Minor.push(c);
+      else if (groups[c.Category]) groups[c.Category].push(c);
+      else groups.Faculty_Elec.push(c);
+    });
+
+    document.getElementById('checklistAccordion').innerHTML = Object.entries(groups).filter(([_, arr]) => arr.length > 0).map(([key, arr]) => {
+      const isOpen = q.length > 0 || state.openAccordions[key];
+      const meta = CAT_META[key] || { label: key, tint:'bg-slate-100 text-slate-700', target:0 };
+      const labelText = (key === 'Minor' && state.minor !== 'NONE') ? `วิชาโท (${state.minor})` : meta.label;
+      let earnedInCat = 0;
+      arr.forEach(c => { if (isCoursePassed(c.Course_Code)) earnedInCat += Number(c.Credits || 3); });
+      if (key === 'GenEd') earnedInCat += (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+      if (key === 'Minor' && state.major === 'MK') earnedInCat += (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+
+      const isComplete = meta.target > 0 && earnedInCat >= meta.target && (key !== 'GenEd' || evaluateGenEd().allMet);
+      const mustGradeC = (key === 'Major_Core' || key === 'Minor');
+      const extraNote = (key === 'Major_Elec' && NO_MAJOR_ELEC_MAJORS.includes(state.major)) ? '<span class="text-[11px] text-slate-500 font-normal">(นับเข้าหมวดวิชาเลือก)</span>' : '';
+
+      return `
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <button onclick="toggleAccordion('${key}')" class="w-full px-4 py-3 flex flex-wrap justify-between items-center gap-2 bg-slate-50/70 hover:bg-slate-100/70 transition">
+            <div class="flex items-center gap-2 font-semibold text-sm text-slate-800">
+              <span class="text-xs text-slate-400">${isOpen ? '▼' : '▶'}</span>
+              <span class="px-2 py-0.5 rounded-md text-xs font-semibold ${meta.tint}">${labelText}</span>
+              ${extraNote}
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              ${meta.target > 0
+                ? `<span class="num font-semibold px-2.5 py-0.5 rounded-full ${isComplete ? 'bg-[#d9f3e1] text-emerald-800' : 'bg-white border border-slate-200 text-slate-600'}">${earnedInCat} / ${meta.target} นก. ${isComplete ? '✓ ครบ' : ''}</span>`
+                : `<span class="text-slate-500">ผ่านแล้ว ${arr.filter(c => isCoursePassed(c.Course_Code)).length} / ${arr.length} วิชา</span>`}
+            </div>
+          </button>
+          <div class="${isOpen ? 'p-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5' : 'hidden'}">
+            ${arr.map(c => {
+              const status = state.passedCourses[c.Course_Code] || '';
+              const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
+              const revCount = state.reviews.filter(r => r.Course_Code === c.Course_Code).length;
+              return `
+                <div class="p-3 rounded-xl border text-xs transition ${status === 'PASS' ? 'bg-[#d9f3e1]/40 border-emerald-300' : status === 'BELOW_C' ? 'bg-orange-50 border-orange-300' : 'bg-white border-slate-200'}">
+                  <div class="flex items-start gap-2.5">
+                    <input type="checkbox" ${status === 'PASS' ? 'checked' : ''} onchange="setCourseStatus('${c.Course_Code}', this.checked ? 'PASS' : '')" class="mt-0.5 w-4 h-4 accent-emerald-600 cursor-pointer">
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1 flex-wrap">
+                          <span class="font-bold text-slate-900">${c.Course_Code}</span>
+                          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">${c.Credits} นก.</span>
+                          ${isBot ? `<span title="มีวิชาอื่นต้องเรียนต่อจากวิชานี้ ห้ามดรอป" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">${ico('flame')} ตัวต่อสำคัญ</span>` : ''}
+                        </div>
+                        <button onclick="openReviewModal('${c.Course_Code}')" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0" title="อ่าน/เขียนรีวิว">
+                          ${ico('msg')} ${revCount || ''}
+                        </button>
+                      </div>
+                      <p class="text-slate-600 line-clamp-2 mt-0.5">${c.Course_Name_TH}</p>
+                      ${c.Prerequisites ? `<p class="text-[11px] text-red-600 mt-0.5">ต้องผ่าน: ${c.Prerequisites}</p>` : ''}
+                      ${mustGradeC ? `
+                        <button onclick="setCourseStatus('${c.Course_Code}', '${status === 'BELOW_C' ? '' : 'BELOW_C'}')"
+                          class="mt-1.5 text-[10px] px-2 py-0.5 rounded border ${status === 'BELOW_C' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-500 border-slate-300 hover:bg-orange-50'}">
+                          ${status === 'BELOW_C' ? ico('alert') + ' ต่ำกว่า C (รีเกรด)' : 'ติ๊กถ้าต่ำกว่า C'}
+                        </button>` : ''}
+                    </div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function toggleAccordion(key) { state.openAccordions[key] = !state.openAccordions[key]; renderChecklist(); }
+  function setCourseStatus(code, status) { if (!status) delete state.passedCourses[code]; else state.passedCourses[code] = status; saveLocalState(); renderAll(); }
+
+  function addGenEdExtra() {
+    const code = document.getElementById('genEdExtraCode').value.trim(), credits = Number(document.getElementById('genEdExtraCredit').value || 3);
+    if (!code) return toast('กรุณากรอกรหัสหรือชื่อวิชา', 'error');
+    state.genEdExtra.push({ code, credits }); document.getElementById('genEdExtraCode').value = ''; saveLocalState(); renderAll();
+  }
+  function removeGenEdExtra(i) { state.genEdExtra.splice(i, 1); saveLocalState(); renderAll(); }
+  function addMkMinorExtra() {
+    const code = document.getElementById('mkMinorCodeInput').value.trim(), credits = Number(document.getElementById('mkMinorCreditInput').value || 3);
+    if (!code) return toast('กรุณากรอกรหัสหรือชื่อวิชาเสริม', 'error');
+    state.mkMinorExtra.push({ code, credits }); document.getElementById('mkMinorCodeInput').value = ''; saveLocalState(); renderAll();
+  }
+  function removeMkMinorExtra(i) { state.mkMinorExtra.splice(i, 1); saveLocalState(); renderAll(); }
+  function addFreeElective() {
+    const code = document.getElementById('freeCodeInput').value.trim(), credits = Number(document.getElementById('freeCreditInput').value || 3);
+    if (!code) return toast('กรุณากรอกรหัสหรือชื่อวิชาเลือกเสรี', 'error');
+    state.freeElectives.push({ code, credits }); document.getElementById('freeCodeInput').value = ''; saveLocalState(); renderAll();
+  }
+  function removeFreeElective(i) { state.freeElectives.splice(i, 1); saveLocalState(); renderAll(); }
+
+  function renderExtraBoxes() {
+    document.getElementById('genEdExtraList').innerHTML = (state.genEdExtra || []).map((f, i) => `
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dcecfa] text-xs font-medium text-blue-900">${f.code} (${f.credits} นก.) <button onclick="removeGenEdExtra(${i})" class="hover:text-red-600">✕</button></span>`).join('') || '<span class="text-xs text-slate-400">ยังไม่ได้เพิ่ม</span>';
+    document.getElementById('mkMinorExtraBox').classList.toggle('hidden', state.major !== 'MK');
+    const mkTot = (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    document.getElementById('mkMinorExtraBadge').innerText = `${mkTot} / 3 นก.` + (mkTot >= 3 ? ' ✓' : '');
+    document.getElementById('mkMinorExtraList').innerHTML = (state.mkMinorExtra || []).map((f, i) => `
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-pink-200 text-xs font-medium text-pink-900">${f.code} (${f.credits} นก.) <button onclick="removeMkMinorExtra(${i})" class="hover:text-red-600">✕</button></span>`).join('');
+    const freeTot = (state.freeElectives || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    const fb = document.getElementById('freeElecBadge');
+    fb.innerText = `${freeTot} / 6 นก.` + (freeTot >= 6 ? ' ✓ ครบ' : '');
+    fb.className = freeTot >= 6 ? 'px-3 py-1 rounded-full text-xs font-bold bg-[#d9f3e1] text-emerald-800' : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+    document.getElementById('freeElecList').innerHTML = (state.freeElectives || []).map((f, i) => `
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-xs font-medium text-slate-700">${f.code} (${f.credits} นก.) <button onclick="removeFreeElective(${i})" class="hover:text-red-600">✕</button></span>`).join('') || '<span class="text-xs text-slate-400">ยังไม่ได้เพิ่มวิชาเลือกเสรี</span>';
+  }
+
+  // TAB 2: Planner + 1-Click Recommended Plan
+  function togglePlanCompare() {
+    state.showPlanCompare = !state.showPlanCompare;
+    document.getElementById('planCompareWrap').classList.toggle('hidden', !state.showPlanCompare);
+    document.getElementById('compareToggleLabel').innerText = state.showPlanCompare ? 'ซ่อนตาราง ▴' : 'แสดงตาราง ▾';
+  }
+  function getVisibleSemesters() { return BASE_SEMESTERS.filter(s => (state.showSummer || !s.endsWith('S')) && (state.showYear5 || !s.startsWith('Y5'))); }
+  function toggleSummerTerms() { state.showSummer = !state.showSummer; saveLocalState(); renderPlanner(); }
+  function toggleYear5() { state.showYear5 = !state.showYear5; saveLocalState(); renderPlanner(); }
+  function toggleCustomCourseForm() { document.getElementById('customCourseForm').classList.toggle('hidden'); }
+
+  // 1-Click Instant Recommended Plan (No AI Wait!)
+  function applyRecommendedPlan() {
+    const curIdx = BASE_SEMESTERS.indexOf(state.currentTerm);
+    const targetSems = BASE_SEMESTERS.filter((s, idx) => idx > curIdx && !s.endsWith('S') && !s.startsWith('Y5'));
+    if (!targetSems.length) return toast('คุณอยู่ในเทอมสุดท้ายแล้ว', 'info');
+
+    const priorityMap = { Core: 1, Major_Core: 2, Minor: 3, GenEd: 4, Major_Elec: 5 };
+    let pool = getFilteredCourses()
+      .filter(c => !isCoursePassed(c.Course_Code) && c.Category !== 'Faculty_Elec')
+      .sort((a, b) => (priorityMap[a.Category] || 6) - (priorityMap[b.Category] || 6) || String(a.Course_Code).localeCompare(String(b.Course_Code)));
+
+    const newPlan = {};
+    const completed = new Set(Object.keys(state.passedCourses).filter(k => state.passedCourses[k] === 'PASS'));
+
+    targetSems.forEach(sem => {
+      newPlan[sem] = [];
+      let semCr = 0;
+      const addedThisSem = [];
+      pool = pool.filter(c => {
+        const cr = Number(c.Credits || 3);
+        const prereqs = String(c.Prerequisites || '').split(';').map(s => s.trim()).filter(Boolean);
+        const ready = prereqs.every(p => completed.has(p));
+        if (ready && semCr + cr <= 18) {
+          newPlan[sem].push(c.Course_Code);
+          addedThisSem.push(c.Course_Code);
+          semCr += cr;
+          return false;
+        }
+        return true;
+      });
+      addedThisSem.forEach(code => completed.add(code));
+    });
+
+    state.plans[state.activePlan] = newPlan;
+    document.getElementById('aiAdviceText').innerText = `จัดแผนสำเร็จรูป (18 นก./เทอม) เรียงตามวิชาแกน เอกบังคับ และเงื่อนไขตัวต่อให้เรียบร้อยแล้ว สามารถปรับย้ายเพิ่มเติมได้ตามต้องการ`;
+    document.getElementById('aiAdviceBox').classList.remove('hidden');
+    saveLocalState(); renderAll();
+    toast(`จัดแผนสำเร็จรูปลง แผน ${state.activePlan} เรียบร้อย!`, 'success');
+  }
+
+  function addCustomPlanCourse() {
+    const code = document.getElementById('custPlanCode').value.trim().toUpperCase(), name = document.getElementById('custPlanName').value.trim() || 'วิชานอกคณะ', credits = Number(document.getElementById('custPlanCredits').value || 3), term = document.getElementById('custPlanTerm').value;
+    if (!code) return toast('กรุณากรอกรหัสวิชา', 'error');
+    if (!getAllCourses().some(c => c.Course_Code === code)) state.customCourses.push({ Course_Code: code, Course_Name_TH: name, Credits: credits, Category: 'Faculty_Elec', Track_Owner: 'ALL' });
+    const plan = state.plans[state.activePlan];
+    if (!plan[term]) plan[term] = [];
+    if (!plan[term].includes(code)) plan[term].push(code);
+    document.getElementById('custPlanCode').value = ''; document.getElementById('custPlanName').value = '';
+    saveLocalState(); renderAll(); toast(`เพิ่ม ${code} ลง ${SEM_LABELS[term]} แล้ว`, 'success');
+  }
+
+  function switchPlan(num) {
+    state.activePlan = num;
+    [1,2,3].forEach(n => { document.getElementById('planBtn-' + n).className = n === num ? 'plan-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white' : 'plan-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600'; });
+    renderAll();
+  }
+  function copyCurrentPlanTo(target) {
+    if (!target || Number(target) === state.activePlan) { document.getElementById('copyPlanSelect').value = ''; return; }
+    const t = Number(target);
+    if (!confirm(`คัดลอก แผน ${state.activePlan} ไปทับ แผน ${t}?`)) { document.getElementById('copyPlanSelect').value = ''; return; }
+    state.plans[t] = JSON.parse(JSON.stringify(state.plans[state.activePlan] || {}));
+    document.getElementById('copyPlanSelect').value = ''; saveLocalState(); renderAll(); toast(`คัดลอกไปยัง แผน ${t} เรียบร้อย`, 'success');
+  }
+  function clearCurrentPlan() { if (!confirm(`ล้าง แผน ${state.activePlan} ทั้งหมด?`)) return; state.plans[state.activePlan] = {}; saveLocalState(); renderAll(); }
+  function assignCourseToTerm(code, fromSem, targetSem) {
+    if (!targetSem) return;
+    const plan = state.plans[state.activePlan];
+    if (fromSem && plan[fromSem]) plan[fromSem] = plan[fromSem].filter(x => x !== code);
+    if (!plan[targetSem]) plan[targetSem] = [];
+    if (!plan[targetSem].includes(code)) plan[targetSem].push(code);
+    saveLocalState(); renderAll();
+  }
+
+  function renderPlanner() {
+    document.getElementById('semestersGrid').className = state.showSummer ? 'lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-3' : 'lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-3';
+    document.getElementById('toggleSummerBtn').innerText = state.showSummer ? 'ซ่อนซัมเมอร์' : 'ซัมเมอร์';
+    document.getElementById('toggleYear5Btn').innerText = state.showYear5 ? '- ปี 5' : '+ ปี 5';
+
+    let earned = (state.freeElectives || []).reduce((s, f) => s + Number(f.credits || 0), 0) + (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0) + (state.major === 'MK' ? (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0) : 0);
+    getAllCourses().forEach(c => { if (isCoursePassed(c.Course_Code)) earned += Number(c.Credits || 3); });
+    const targetCr = getTargetCredits();
+
+    document.getElementById('planComparisonBody').innerHTML = [1,2,3].map(n => {
+      const st = analyzePlan(state.plans[n] || {}, earned, targetCr), isAct = n === state.activePlan;
+      if (st.isEmpty) {
+        return `<tr onclick="switchPlan(${n})" class="border-b border-slate-100 cursor-pointer ${isAct ? 'bg-red-50/60 font-semibold' : 'hover:bg-slate-50'}"><td class="py-2.5 px-2">แผน ${n}</td><td class="py-2.5 px-2 text-slate-400">0 นก.</td><td class="py-2.5 px-2 text-slate-400">-</td><td class="py-2.5 px-2 text-slate-400">ยังไม่มีข้อมูล</td><td class="py-2.5 px-2 text-slate-400">กด "ใช้แผนแนะนำ" ได้เลย</td></tr>`;
+      }
+      return `<tr onclick="switchPlan(${n})" class="border-b border-slate-100 cursor-pointer ${isAct ? 'bg-red-50/60 font-semibold' : 'hover:bg-slate-50'}">
+        <td class="py-2.5 px-2">แผน ${n} ${isAct ? '<span class="text-[11px] text-red-700">(ดูอยู่)</span>' : ''}</td>
+        <td class="py-2.5 px-2 num">${st.plannedCr} นก.</td><td class="py-2.5 px-2 num">${st.avg} นก.</td>
+        <td class="py-2.5 px-2"><div>~${st.estYears} ปี (${st.lastSem})</div>${st.shortfall > 0 ? `<div class="text-[11px] text-amber-700">ขาดอีก ${st.shortfall} นก.</div>` : `<div class="text-[11px] text-emerald-700">✓ ครบ</div>`}</td>
+        <td class="py-2.5 px-2">${st.warnings > 0 ? `<div class="text-red-600">${ico('alert')} ติดตัวต่อ ${st.warnings}</div>` : `<div class="text-emerald-600">${ico('check')} ผ่าน</div>`}${st.advice ? `<div class="text-[11px] text-slate-500 font-normal">${st.advice}</div>` : ''}</td>
+      </tr>`;
+    }).join('');
+
+    const plan = state.plans[state.activePlan] || {}, plannedSet = new Set();
+    Object.values(plan).forEach(arr => (arr || []).forEach(c => plannedSet.add(c)));
+    const visibleSems = getVisibleSemesters();
+    const semOptionsHtml = `<option value="">+ ลงเทอม...</option>` + visibleSems.map(s => `<option value="${s}">${SEM_LABELS[s]}</option>`).join('');
+    const catFilter = document.getElementById('poolCategoryFilter').value;
+    const unplanned = getFilteredCourses().filter(c => !isCoursePassed(c.Course_Code) && !plannedSet.has(c.Course_Code) && (catFilter === 'ALL' || c.Category === catFilter));
+
+    document.getElementById('unplannedPool').innerHTML = unplanned.map(c => renderPoolCard(c, semOptionsHtml)).join('') || '<p class="text-xs text-slate-400 text-center py-4">ไม่มีวิชาคงเหลือ</p>';
+
+    document.getElementById('semestersGrid').innerHTML = visibleSems.map(sem => {
+      const fullIdx = BASE_SEMESTERS.indexOf(sem), codes = plan[sem] || [], isSummer = sem.endsWith('S'), maxCr = isSummer ? 9 : 22;
+      let semCredits = 0;
+      const cardsHtml = codes.map(code => {
+        const course = getAllCourses().find(x => x.Course_Code === code) || { Course_Code: code, Course_Name_TH: code, Credits: 3 };
+        semCredits += Number(course.Credits || 3);
+        return renderSemCard(course, sem, checkPrereqWarning(course, fullIdx, plan, BASE_SEMESTERS), visibleSems);
+      }).join('');
+      const overLimit = semCredits > maxCr;
+      return `
+        <div class="bg-white p-3.5 rounded-xl border ${overLimit ? 'border-red-400 bg-red-50/20' : isSummer ? 'border-amber-200 bg-amber-50/15' : 'border-slate-200'} min-h-[135px]"
+             ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropToSem(event, '${sem}')">
+          <div class="flex justify-between items-center mb-2 pb-1.5 border-b border-slate-100">
+            <span class="font-semibold text-sm text-slate-900">${SEM_LABELS[sem]}</span>
+            <span class="num text-xs font-semibold ${overLimit ? 'text-red-600' : 'text-slate-500'}">${semCredits} / ${maxCr} นก.</span>
+          </div>
+          <div class="h-1 rounded-full bg-slate-100 mb-2 overflow-hidden"><div class="h-1 rounded-full ${overLimit ? 'bg-red-600' : isSummer ? 'bg-amber-500' : 'bg-emerald-600'}" style="width:${Math.min(100, semCredits / maxCr * 100)}%"></div></div>
+          <div class="space-y-2">${cardsHtml || '<p class="text-xs text-slate-300 text-center py-4">ลากวิชามาวางที่นี่</p>'}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderPoolCard(c, semOptionsHtml) {
+    const prereqs = String(c.Prerequisites || '').split(';').map(s => s.trim()).filter(Boolean);
+    const missingNow = prereqs.filter(p => !isCoursePassed(p));
+    const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
+    const isRequired = (c.Category === 'Core' || c.Category === 'Major_Core');
+    return `
+      <div draggable="true" ondragstart="dragStart(event, '${c.Course_Code}', '')" class="course-card p-2.5 rounded-lg border ${isRequired ? 'border-red-200 bg-red-50/20' : 'border-slate-200 bg-slate-50/70'} hover:bg-white text-xs space-y-1.5">
+        <div class="flex justify-between items-center font-semibold text-slate-900">
+          <span>${isBot ? `<span title="ตัวต่อสำคัญ">${ico('flame', 'text-amber-500')}</span> ` : ''}${c.Course_Code} <span class="font-normal text-slate-400">(${c.Credits})</span></span>
+          ${missingNow.length ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600">${ico('lock')} ติดตัวต่อ</span>`
+                              : `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#d9f3e1] text-emerald-800">${ico('ok')} พร้อมลง</span>`}
+        </div>
+        <div class="text-slate-600 line-clamp-1">${c.Course_Name_TH}</div>
+        <div class="flex items-center justify-between gap-1 pt-0.5">
+          <span class="text-[10px] text-slate-400 truncate">${missingNow.length ? 'ก่อน: ' + missingNow.join(',') : isRequired ? 'วิชาบังคับ' : ''}</span>
+          <select onchange="assignCourseToTerm('${c.Course_Code}', '', this.value)" class="text-[11px] px-1.5 py-0.5 border border-slate-300 rounded-md bg-white text-slate-700 !min-h-0 h-6">${semOptionsHtml}</select>
+        </div>
+      </div>`;
+  }
+
+  function renderSemCard(c, fromSem, warning, visibleSems) {
+    const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
+    const moveOpts = `<option value="">ย้าย...</option>` + visibleSems.filter(s => s !== fromSem).map(s => `<option value="${s}">${SEM_LABELS[s]}</option>`).join('');
+    return `
+      <div draggable="true" ondragstart="dragStart(event, '${c.Course_Code}', '${fromSem}')" class="course-card p-2.5 rounded-lg border ${warning ? 'border-red-400 bg-red-50' : 'border-slate-200 bg-slate-50/70'} text-xs">
+        <div class="flex justify-between items-center font-semibold text-slate-900 gap-1">
+          <span class="truncate">${isBot ? ico('flame', 'text-amber-500') + ' ' : ''}${c.Course_Code} <span class="font-normal text-slate-500">(${c.Credits})</span></span>
+          <div class="flex items-center gap-1 shrink-0">
+            <select onchange="assignCourseToTerm('${c.Course_Code}', '${fromSem}', this.value)" class="text-[10px] px-1 border border-slate-300 rounded bg-white text-slate-600 !min-h-0 h-5">${moveOpts}</select>
+            <button onclick="removeFromSem('${c.Course_Code}','${fromSem}')" class="text-slate-400 hover:text-red-600 px-1">✕</button>
+          </div>
+        </div>
+        <div class="text-slate-600 line-clamp-1 mt-0.5">${c.Course_Name_TH}</div>
+        ${warning ? `<div class="text-[11px] text-red-600 font-semibold mt-1">${ico('alert')} ${warning}</div>` : ''}
+      </div>`;
+  }
+
+  function checkPrereqWarning(course, semIdx, plan, allSems) {
+    const warnings = [];
+    if (course.Prerequisites) {
+      const prereqs = String(course.Prerequisites).split(';').map(s => s.trim()).filter(Boolean);
+      const earlier = new Set(Object.keys(state.passedCourses).filter(k => state.passedCourses[k] === 'PASS'));
+      for (let i = 0; i < semIdx; i++) (plan[allSems[i]] || []).forEach(c => earlier.add(c));
+      const missing = prereqs.filter(p => !earlier.has(p));
+      if (missing.length) warnings.push(`ติดตัวต่อ: ${missing.join(', ')}`);
+    }
+    if (course.Exclude_Courses) {
+      const excl = String(course.Exclude_Courses).split(';').map(s => s.trim()).filter(Boolean);
+      const allTaken = new Set(Object.keys(state.passedCourses).filter(k => state.passedCourses[k] === 'PASS'));
+      Object.values(plan).forEach(arr => (arr || []).forEach(c => allTaken.add(c)));
+      const conflicts = excl.filter(e => allTaken.has(e));
+      if (conflicts.length) warnings.push(`ห้ามลงซ้ำ: ${conflicts.join(', ')}`);
+    }
+    if (INTERNSHIP_CODES.includes(course.Course_Code) && (plan[allSems[semIdx]] || []).length > 1) warnings.push('วิชาฝึกงาน ไม่ควรลงร่วมวิชาอื่น');
+    return warnings.join(' | ');
+  }
+
+  function dragStart(e, code, fromSem) { e.dataTransfer.setData('text/plain', JSON.stringify({ code, fromSem })); }
+  function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+  function leaveDrop(e) { e.currentTarget.classList.remove('drag-over'); }
+  function dropToSem(e, targetSem) { e.preventDefault(); e.currentTarget.classList.remove('drag-over'); const { code, fromSem } = JSON.parse(e.dataTransfer.getData('text/plain')); assignCourseToTerm(code, fromSem, targetSem); }
+  function dropToPool(e) { e.preventDefault(); e.currentTarget.classList.remove('drag-over'); const { code, fromSem } = JSON.parse(e.dataTransfer.getData('text/plain')); if (fromSem) removeFromSem(code, fromSem); }
+  function removeFromSem(code, sem) { const plan = state.plans[state.activePlan]; if (plan[sem]) plan[sem] = plan[sem].filter(x => x !== code); saveLocalState(); renderAll(); }
+
+  // AI Preferences Modal
+  function openAIPrefModal() { document.getElementById('aiPrefGoal').value = state.targetGradYears || '4'; document.getElementById('aiPrefModal').classList.remove('hidden'); }
+  function closeAIPrefModal() { document.getElementById('aiPrefModal').classList.add('hidden'); }
+  function confirmRunAIPlanner() {
+    closeAIPrefModal();
+    const prefs = { goalYears: document.getElementById('aiPrefGoal').value, maxCredits: Number(document.getElementById('aiPrefMaxCr').value), freeDay: document.getElementById('aiPrefFreeDay').value, allowSummer: document.getElementById('aiPrefSummer').checked };
+    const priorityMap = { Core: 1, Major_Core: 2, Minor: 3, GenEd: 4, Major_Elec: 5, Faculty_Elec: 9 };
+    const remaining = getFilteredCourses().filter(c => !isCoursePassed(c.Course_Code) && c.Category !== 'Faculty_Elec').sort((a, b) => (priorityMap[a.Category] || 6) - (priorityMap[b.Category] || 6)).slice(0, 32).map(c => ({ code: c.Course_Code, category: c.Category, credits: c.Credits, prereq: c.Prerequisites || '' }));
+
+    showLoading('Gemini AI กำลังจัดแผนตามเงื่อนไขของคุณ...');
+    google.script.run.withSuccessHandler(res => {
+      hideLoading();
+      if (res.error) return toast(res.error, 'error');
+      if (res.result && res.result.plan) {
+        state.plans[state.activePlan] = res.result.plan;
+        if (prefs.allowSummer) state.showSummer = true;
+        if (res.result.advice) { document.getElementById('aiAdviceText').innerText = res.result.advice; document.getElementById('aiAdviceBox').classList.remove('hidden'); }
+        saveLocalState(); renderAll(); toast('AI จัดแผนเสร็จเรียบร้อย!', 'success');
+      }
+    }).withFailureHandler(err => { hideLoading(); toast('เกิดข้อผิดพลาด: ' + err.message, 'error'); })
+      .generateAIPlan({ major: state.major, minor: state.minor, currentTerm: state.currentTerm, targetGradYears: state.targetGradYears, preferences: prefs, remainingCourses: remaining });
+  }
+
+  // TAB 3: Multi-Term Timetable (Term 1/2 Filtered + Instructor)
+  function onTimetableTermChange() { state.activeTTTerm = document.getElementById('ttTermSelect').value; saveLocalState(); renderTimetable(); }
+  function getCurrentTTSections() { if (!state.timetablesByTerm[state.activeTTTerm]) state.timetablesByTerm[state.activeTTTerm] = {}; return state.timetablesByTerm[state.activeTTTerm]; }
+  function parseTimeToMin(t) { if (!t) return null; const m = String(t).replace('.', ':').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+  function normalizeDay(d) {
+    const s = String(d || '').toLowerCase();
+    if (s.includes('mon') || s.includes('จ')) return 'Mon';
+    if (s.includes('tue') || s.includes('อ.') || s === 'อ' || s.includes('อังคาร')) return 'Tue';
+    if (s.includes('wed') || s.includes('พุธ') || s === 'พ' || s.includes('พ.')) return 'Wed';
+    if (s.includes('thu') || s.includes('พฤ')) return 'Thu';
+    if (s.includes('fri') || s.includes('ศ')) return 'Fri';
+    if (s.includes('sat') || s.includes('ส')) return 'Sat';
+    if (s.includes('sun') || s.includes('อา')) return 'Sun';
+    return '';
+  }
+  function checkTimeOverlap(secA, secB) {
+    const dayA = normalizeDay(secA.Day), dayB = normalizeDay(secB.Day);
+    if (!dayA || dayA !== dayB) return false;
+    const sA = parseTimeToMin(secA.Start_Time), eA = parseTimeToMin(secA.End_Time);
+    const sB = parseTimeToMin(secB.Start_Time), eB = parseTimeToMin(secB.End_Time);
+    return sA !== null && eA !== null && sB !== null && eB !== null && sA < eB && eA > sB;
+  }
+  function parseExamDateKey(str) {
+    const s = String(str || '').trim();
+    const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (iso) return Number(iso[1]) * 10000 + Number(iso[2]) * 100 + Number(iso[3]);
+    const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
+    if (dmy) { let y = Number(dmy[3]); if (y < 100) y += 2500; return y * 10000 + Number(dmy[2]) * 100 + Number(dmy[1]); }
+    const ts = Date.parse(s);
+    return isNaN(ts) ? 99999999 : ts;
+  }
+  const getSecNo = s => s.Section_No || s.Section || 'Custom';
+  const getExamDate = s => s.Final_Date || s.Exam_Date || '';
+  const getExamTime = s => s.Final_Time || s.Exam_Time || '';
+  function filterSectionByCode(code) { document.getElementById('searchSectionInput').value = code; renderTimetable(); }
+
+  function renderTimetable() {
+    const curTerm = state.activeTTTerm || state.currentTerm;
+    const termNum = curTerm.endsWith('T1') ? '1' : curTerm.endsWith('T2') ? '2' : 'S';
+    const selectedMap = getCurrentTTSections();
+    const chosenList = Object.values(selectedMap);
+
+    const plannedInTerm = (state.plans[state.activePlan] || {})[curTerm] || [];
+    document.getElementById('plannedQueueChips').innerHTML = plannedInTerm.length
+      ? plannedInTerm.map(code => {
+          const picked = !!selectedMap[code];
+          return `<button onclick="filterSectionByCode('${code}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${picked ? 'bg-[#d9f3e1] border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'}">${picked ? '✓ ' : ''}${code}</button>`;
+        }).join('')
+      : `<span class="text-xs text-slate-400">ยังไม่ได้วางแผนวิชาใน ${SEM_LABELS[curTerm]}</span>`;
+
+    const calcPattern = list => {
+      let morning = 0, afternoon = 0; const busyDays = new Set();
+      list.forEach(s => { const d = normalizeDay(s.Day); if (d) busyDays.add(d); const sm = parseTimeToMin(s.Start_Time); if (sm !== null) { if (sm < 12 * 60) morning++; else afternoon++; } });
+      const dayTH = { Mon:'จ.', Tue:'อ.', Wed:'พ.', Thu:'พฤ.', Fri:'ศ.' };
+      return { morning, afternoon, freeDays: ['Mon','Tue','Wed','Thu','Fri'].filter(d => !busyDays.has(d)).map(d => dayTH[d]) };
+    };
+    const curPat = calcPattern(chosenList);
+    const allPat = calcPattern(Object.values(state.timetablesByTerm).flatMap(m => Object.values(m || {})));
+
+    document.getElementById('studyOverviewDashboard').innerHTML = `
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-100"><p class="text-[11px] text-slate-500">เทอมนี้ (${SEM_LABELS[curTerm]})</p><p class="num text-sm font-bold text-slate-900 mt-0.5">เช้า ${curPat.morning} คาบ • บ่าย ${curPat.afternoon} คาบ</p></div>
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-100"><p class="text-[11px] text-slate-500">วันว่างทั้งวัน (จ.-ศ.)</p><p class="text-sm font-bold text-emerald-700 mt-0.5">${curPat.freeDays.length ? curPat.freeDays.join(', ') + ` (${curPat.freeDays.length} วัน)` : 'ไม่มีวันว่าง'}</p></div>
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-100"><p class="text-[11px] text-slate-500">ภาพรวมทุกเทอม</p><p class="num text-sm font-bold text-slate-900 mt-0.5">เช้า ${allPat.morning} • บ่าย ${allPat.afternoon} คาบ</p></div>
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-100"><p class="text-[11px] text-slate-500">สไตล์การเรียนหลัก</p><p class="text-sm font-bold text-slate-800 mt-0.5">${allPat.morning + allPat.afternoon === 0 ? 'ยังไม่มีข้อมูล' : allPat.morning >= allPat.afternoon ? 'สายเรียนเช้า ☀️' : 'สายเรียนบ่าย 🌤️'}</p></div>`;
+
+    // Filter Sections by Term (1 vs 2)
+    const termSections = state.sections.filter(s => {
+      const t = String(s.Term || '1').trim();
+      return t === termNum || t.startsWith(termNum + '/');
+    });
+    const q = (document.getElementById('searchSectionInput').value || '').toLowerCase();
+    const filteredSecs = termSections.filter(s => String(s.Course_Code).toLowerCase().includes(q));
+
+    if (!termSections.length) {
+      document.getElementById('sectionList').innerHTML = `
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+          <p class="font-bold">ยังไม่มีข้อมูล Section ของภาคเรียนนี้ในระบบ</p>
+          <p>คุณสามารถกดปุ่ม <b>"+ เพิ่มวิชานอกคณะเอง"</b> ด้านบนเพื่อกรอกวัน-เวลาเรียนและวันสอบได้ทันที</p>
+        </div>`;
+    } else {
+      document.getElementById('sectionList').innerHTML = filteredSecs.length
+        ? filteredSecs.map(s => {
+            const realIdx = state.sections.indexOf(s), secNo = getSecNo(s);
+            const isSelected = selectedMap[s.Course_Code] && getSecNo(selectedMap[s.Course_Code]) === secNo;
+            const conflict = !isSelected ? chosenList.find(c => c.Course_Code !== s.Course_Code && checkTimeOverlap(s, c)) : null;
+            return `
+              <div onclick="${conflict ? '' : `toggleSection(${realIdx})`}" class="p-2.5 rounded-xl border text-xs transition ${isSelected ? 'border-red-500 bg-red-50 cursor-pointer' : conflict ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed' : 'border-slate-200 hover:bg-slate-50 cursor-pointer'}">
+                <div class="flex justify-between font-bold text-slate-800">
+                  <span>${s.Course_Code} (Sec ${secNo})</span>
+                  ${isSelected ? `<span class="text-red-700">${ico('check')} เลือกแล้ว</span>` : conflict ? `<span class="text-red-600">${ico('ban')} ชน</span>` : '<span class="text-slate-400">+ เลือก</span>'}
+                </div>
+                <div class="text-slate-600 mt-0.5">${s.Day || '-'} ${s.Start_Time || ''}-${s.End_Time || ''}</div>
+                ${s.Instructor ? `<div class="text-[11px] text-slate-500 truncate mt-0.5" title="${s.Instructor}">ผู้สอน: ${s.Instructor}</div>` : ''}
+                ${conflict ? `<div class="text-[11px] text-red-600 font-semibold mt-0.5">${ico('ban')} เวลาชนกับ ${conflict.Course_Code}</div>` : ''}
+              </div>`;
+          }).join('')
+        : '<p class="text-xs text-slate-400 text-center py-4">ไม่พบ Section ที่ค้นหา</p>';
+    }
+
+    const days = [{ id:'Mon', label:'จันทร์' },{ id:'Tue', label:'อังคาร' },{ id:'Wed', label:'พุธ' },{ id:'Thu', label:'พฤหัสฯ' },{ id:'Fri', label:'ศุกร์' },{ id:'Sat', label:'เสาร์' },{ id:'Sun', label:'อาทิตย์' }];
+    const startMin = 8 * 60, totalMin = 11.5 * 60, colors = ['bg-red-600','bg-blue-600','bg-emerald-600','bg-purple-600','bg-amber-600','bg-pink-600','bg-indigo-600'], hours = [8,9,10,11,12,13,14,15,16,17,18,19];
+    let gridHtml = `<div class="flex text-[11px] text-slate-400 pl-16 mb-1">${hours.map(h => `<div class="flex-1 border-l border-slate-200 pl-1">${h}:00</div>`).join('')}</div><div class="space-y-1.5">`;
+    days.forEach(d => {
+      const blocks = chosenList.filter(s => normalizeDay(s.Day) === d.id).map(s => {
+        const sM = parseTimeToMin(s.Start_Time), eM = parseTimeToMin(s.End_Time);
+        if (sM === null || eM === null) return '';
+        const leftPct = Math.max(0, ((sM - startMin) / totalMin) * 100), widthPct = Math.min(100 - leftPct, ((eM - sM) / totalMin) * 100);
+        return `<div style="left:${leftPct}%; width:${widthPct}%;" class="absolute top-1 bottom-1 ${colors[chosenList.indexOf(s) % colors.length]} text-white rounded-md px-1.5 py-0.5 text-[11px] leading-tight overflow-hidden flex flex-col justify-center"><span class="font-bold truncate">${s.Course_Code}</span><span class="opacity-90 text-[10px] truncate">${s.Start_Time}-${s.End_Time}</span></div>`;
+      }).join('');
+      gridHtml += `<div class="flex items-center h-12 bg-slate-50 rounded-lg border border-slate-200"><div class="w-16 text-xs font-semibold text-slate-600 text-center border-r border-slate-200">${d.label}</div><div class="flex-1 relative h-full">${blocks}</div></div>`;
+    });
+    document.getElementById('visualTimetable').innerHTML = gridHtml + '</div>';
+    renderExamSchedule(chosenList);
+  }
+
+  function setExamView(mode) {
+    state.examView = mode;
+    document.getElementById('examViewGridBtn').className = mode === 'grid' ? 'px-3 py-1 rounded-md font-semibold bg-white shadow-sm text-slate-900' : 'px-3 py-1 rounded-md font-medium text-slate-600';
+    document.getElementById('examViewCalBtn').className = mode === 'calendar' ? 'px-3 py-1 rounded-md font-semibold bg-white shadow-sm text-slate-900' : 'px-3 py-1 rounded-md font-medium text-slate-600';
+    renderExamSchedule(Object.values(getCurrentTTSections()));
+  }
+
+  function renderExamSchedule(chosenList) {
+    const exams = [];
+    chosenList.forEach(s => {
+      if (s.Midterm_Date) exams.push({ code: s.Course_Code, type: 'กลางภาค', date: s.Midterm_Date, time: s.Midterm_Time || '09:00', sortKey: parseExamDateKey(s.Midterm_Date) });
+      const fd = getExamDate(s);
+      if (fd) exams.push({ code: s.Course_Code, type: 'ปลายภาค', date: fd, time: getExamTime(s) || '09:00', sortKey: parseExamDateKey(fd) });
+    });
+    exams.sort((a, b) => a.sortKey - b.sortKey || (parseTimeToMin(a.time) || 0) - (parseTimeToMin(b.time) || 0));
+
+    const clashes = [];
+    for (let i = 0; i < exams.length; i++) {
+      for (let j = i + 1; j < exams.length; j++) {
+        if (exams[i].date === exams[j].date && exams[i].time === exams[j].time) clashes.push(`สอบชน (${exams[i].date}): ${exams[i].code} & ${exams[j].code}`);
+      }
+    }
+    const alertEl = document.getElementById('examClashAlert');
+    alertEl.innerText = clashes.join(' | ');
+    alertEl.classList.toggle('hidden', !clashes.length);
+
+    const container = document.getElementById('examScheduleView');
+    if (!exams.length) { container.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">ยังไม่มีข้อมูลวันสอบในเทอมนี้</p>'; return; }
+
+    if (state.examView === 'grid') {
+      const byDate = {};
+      exams.forEach(e => {
+        if (!byDate[e.date]) byDate[e.date] = { sortKey: e.sortKey, morning: [], afternoon: [] };
+        const sm = parseTimeToMin(e.time);
+        if (sm !== null && sm >= 12 * 60) byDate[e.date].afternoon.push(e); else byDate[e.date].morning.push(e);
+      });
+      const sortedEntries = Object.entries(byDate).sort((a, b) => a[1].sortKey - b[1].sortKey);
+      container.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead><tr class="bg-slate-50 border-b border-slate-200 text-slate-500"><th class="py-2 px-3 text-left w-32">วันที่สอบ</th><th class="py-2 px-3 text-left">ช่วงเช้า</th><th class="py-2 px-3 text-left">ช่วงบ่าย</th></tr></thead>
+            <tbody>
+              ${sortedEntries.map(([dt, slots]) => `
+                <tr class="border-b border-slate-100">
+                  <td class="py-2.5 px-3 font-semibold text-slate-800">${dt}</td>
+                  <td class="py-2.5 px-3">${slots.morning.map(e => `<span class="inline-block mr-1 mb-1 px-2 py-1 rounded-md font-semibold ${e.type === 'กลางภาค' ? 'bg-amber-100 text-amber-900' : 'bg-red-100 text-red-900'}">${e.code} <span class="font-normal">(${e.type} ${e.time})</span></span>`).join('') || '<span class="text-slate-300">-</span>'}</td>
+                  <td class="py-2.5 px-3">${slots.afternoon.map(e => `<span class="inline-block mr-1 mb-1 px-2 py-1 rounded-md font-semibold ${e.type === 'กลางภาค' ? 'bg-amber-100 text-amber-900' : 'bg-red-100 text-red-900'}">${e.code} <span class="font-normal">(${e.type} ${e.time})</span></span>`).join('') || '<span class="text-slate-300">-</span>'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    } else {
+      container.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          ${exams.map(e => `
+            <div class="p-3 rounded-xl border ${e.type === 'กลางภาค' ? 'border-amber-200 bg-amber-50/50' : 'border-red-200 bg-red-50/40'} space-y-1">
+              <div class="flex justify-between items-center text-[10px] font-bold">
+                <span class="${e.type === 'กลางภาค' ? 'text-amber-800' : 'text-red-700'}">${e.date}</span>
+                <span class="px-1.5 py-0.5 rounded bg-white">${e.type}</span>
+              </div>
+              <div class="font-bold text-sm text-slate-900">${e.code}</div>
+              <div class="text-[11px] text-slate-600">${e.time}</div>
+            </div>`).join('')}
+        </div>`;
+    }
+  }
+
+  function toggleSection(idx) {
+    const s = state.sections[idx], map = getCurrentTTSections();
+    if (map[s.Course_Code] && getSecNo(map[s.Course_Code]) === getSecNo(s)) delete map[s.Course_Code];
+    else map[s.Course_Code] = s;
+    saveLocalState(); renderTimetable();
+  }
+  function clearCurrentTermSections() { state.timetablesByTerm[state.activeTTTerm] = {}; saveLocalState(); renderTimetable(); }
+  function openCustomTimetableModal() { document.getElementById('customTTModal').classList.remove('hidden'); }
+  function closeCustomTimetableModal() { document.getElementById('customTTModal').classList.add('hidden'); }
+  function saveCustomTimetableCourse() {
+    const code = document.getElementById('cttCode').value.trim().toUpperCase(), day = document.getElementById('cttDay').value, start = document.getElementById('cttStart').value, end = document.getElementById('cttEnd').value;
+    if (!code || !start || !end) return toast('กรุณากรอกรหัสวิชาและเวลาเรียนให้ครบ', 'error');
+    const newSec = { Course_Code: code, Section_No: 'Custom', Day: day, Start_Time: start, End_Time: end, Midterm_Date: document.getElementById('cttMidDate').value, Midterm_Time: document.getElementById('cttMidTime').value.trim(), Final_Date: document.getElementById('cttFinDate').value, Final_Time: document.getElementById('cttFinTime').value.trim() };
+    const map = getCurrentTTSections();
+    const conflict = Object.values(map).find(c => c.Course_Code !== code && checkTimeOverlap(newSec, c));
+    if (conflict) return toast(`เวลาเรียนชนกับ ${conflict.Course_Code} ไม่สามารถเพิ่มได้`, 'error');
+    map[code] = newSec; closeCustomTimetableModal(); saveLocalState(); renderTimetable(); toast(`เพิ่ม ${code} ลงตารางเรียนแล้ว`, 'success');
+  }
+
+  // Community Course Reviews
+  function openReviewModal(code) {
+    state.activeReviewCode = code;
+    const c = getAllCourses().find(x => x.Course_Code === code);
+    document.getElementById('revCourseTitle').innerText = `รีวิววิชา ${code} ${c ? '— ' + c.Course_Name_TH : ''}`;
+    renderReviewList();
+    document.getElementById('reviewModal').classList.remove('hidden');
+  }
+  function closeReviewModal() { document.getElementById('reviewModal').classList.add('hidden'); }
+  function renderReviewList() {
+    const list = state.reviews.filter(r => r.Course_Code === state.activeReviewCode).reverse();
+    document.getElementById('reviewList').innerHTML = list.length
+      ? list.map(r => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div class="flex justify-between font-semibold text-slate-800"><span>${r.Author || 'นักศึกษา'} • ${'⭐'.repeat(Number(r.Rating || 5))}</span><span class="text-[10px] text-slate-400">${r.Timestamp || ''}</span></div>
+            <p class="text-slate-600">${r.Comment}</p>
+          </div>`).join('')
+      : '<p class="text-xs text-slate-400 text-center py-6">ยังไม่มีรีวิวสำหรับวิชานี้ เป็นคนแรกที่มารีวิวเลย!</p>';
+  }
+  async function submitCourseReview() {
+    const comment = document.getElementById('revComment').value.trim();
+    const rating = document.getElementById('revRating').value;
+    if (!comment) return toast('กรุณาพิมพ์ข้อความรีวิว', 'error');
+    showLoading('กำลังบันทึกรีวิว...');
+    try {
+      const res = await callAPI({
+        action: 'addCourseReview',
+        payload: { courseCode: state.activeReviewCode, rating, comment, author: state.auth.loggedIn ? state.auth.username : 'นักศึกษา TBS' }
+      });
+      hideLoading();
+      if (!res.success) return toast(res.error || 'ส่งรีวิวไม่สำเร็จ', 'error');
+      state.reviews.push(res.review);
+      document.getElementById('revComment').value = '';
+      renderReviewList(); renderChecklist();
+      toast('ขอบคุณสำหรับรีวิวครับ!', 'success');
+    } catch (err) {
+      hideLoading(); toast('ส่งรีวิวไม่สำเร็จ: ' + err.message, 'error');
+    }
+  }
+
+  // Compact 4-Step Spotlight Tutorial
+  const SPOTLIGHT_STEPS = [
+    { tab:'checklist', el:'sec-config', title:'1. ตั้งค่าหลักสูตรของคุณ', desc:'เลือกวิชาเอก-โท เทอมปัจจุบัน และเป้าหมายปีที่อยากจบ ระบบจะคัดกรองรายวิชาให้อัตโนมัติ' },
+    { tab:'checklist', el:'checklistToolbar', title:'2. เช็กวิชาที่เรียนผ่านแล้ว', desc:'ติ๊กวิชาที่ผ่านแล้วด้านล่าง รวมถึงกรอกวิชาเลือกเสรี เพื่อดูหน่วยกิตที่เหลือและกดอ่านรีวิววิชาได้' },
+    { tab:'planner', el:'plannerToolbar', title:'3. วางแผน 4 ปี (1 คลิกหรือ AI)', desc:'กดปุ่ม "ใช้แผนแนะนำ (1 คลิก)" เพื่อจัดแผนสำเร็จรูปทันที หรือให้ AI ช่วยจัดและปรับย้ายลงแต่ละเทอมได้' },
+    { tab:'timetable', el:'timetableToolbar', title:'4. จัดตารางเรียน & เช็กสอบชน', desc:'เลือกเทอมที่ต้องการ แล้วคลิกชื่อวิชาเพื่อเลือก Section ดูชื่ออาจารย์ และเช็กเวลาเรียน/สอบชนอัตโนมัติ' }
+  ];
+  let spotIdx = 0, lastSpotEl = null;
+
+  function startSpotlightTutorial() { spotIdx = 0; document.getElementById('spotlightCard').classList.remove('hidden'); showSpotlightStep(); }
+  function showSpotlightStep() {
+    if (lastSpotEl) lastSpotEl.classList.remove('spotlight-ring');
+    const step = SPOTLIGHT_STEPS[spotIdx];
+    switchTab(step.tab);
+    setTimeout(() => {
+      const target = document.getElementById(step.el);
+      if (target) { target.classList.add('spotlight-ring'); target.scrollIntoView({ behavior: 'smooth', block: 'center' }); lastSpotEl = target; }
+    }, 60);
+    document.getElementById('spotStepBadge').innerText = `${spotIdx + 1} / ${SPOTLIGHT_STEPS.length}`;
+    document.getElementById('spotTitle').innerText = step.title;
+    document.getElementById('spotDesc').innerText = step.desc;
+    document.getElementById('spotPrevBtn').classList.toggle('invisible', spotIdx === 0);
+    document.getElementById('spotNextBtn').innerText = spotIdx === SPOTLIGHT_STEPS.length - 1 ? 'เริ่มใช้งานเลย!' : 'ถัดไป →';
+  }
+  function moveSpotlight(dir) { spotIdx += dir; if (spotIdx >= SPOTLIGHT_STEPS.length) return endSpotlightTutorial(); if (spotIdx < 0) spotIdx = 0; showSpotlightStep(); }
+  function endSpotlightTutorial() {
+    if (lastSpotEl) lastSpotEl.classList.remove('spotlight-ring');
+    document.getElementById('spotlightCard').classList.add('hidden');
+    localStorage.setItem('tbs_v3_tutorial_seen', '1');
+    switchTab('checklist');
+    if (!state.auth.loggedIn) openAuthModal();
+  }
+
+  // Auth & Cloud Save
+  function openAuthModal() {
+    if (typeof tbsSwitchAuthMode === 'function') tbsSwitchAuthMode('login');
+    document.getElementById('tbsStrictAuthModal').classList.remove('hidden');
+  }
+  function closeAuthModal() {
+    document.getElementById('tbsStrictAuthModal').classList.add('hidden');
+  }
+  function showAuthError(m) { const e = document.getElementById('authError'); e.textContent = m; e.classList.remove('hidden'); }
+  function clearAuthError() { document.getElementById('authError').classList.add('hidden'); }
+
+  function submitAuth() {
+    const u = document.getElementById('authUsername').value.trim(), p = document.getElementById('authPassword').value.trim();
+    clearAuthError(); showLoading('กำลังตรวจสอบบัญชี...');
+    google.script.run.withSuccessHandler(res => {
+      hideLoading();
+      if (!res.success) return showAuthError(res.error);
+      state.auth = { loggedIn: true, username: u, password: p };
+      if (!res.isNew && res.userData) {
+        Object.assign(state, {
+          entryYear: res.userData.entryYear || '2567', currentTerm: res.userData.currentTerm || 'Y2T1',
+          targetGradYears: res.userData.targetGradYears || '4', studyMode: res.userData.studyMode || 'SINGLE',
+          major: res.userData.major || 'MK', minor: res.userData.minor || 'NONE',
+          passedCourses: res.userData.passedCourses || {}, freeElectives: res.userData.freeElectives || [],
+          genEdExtra: res.userData.genEdExtra || [], mkMinorExtra: res.userData.mkMinorExtra || [],
+          customCourses: res.userData.customCourses || [], timetablesByTerm: res.userData.timetablesByTerm || {},
+          plans: { 1: res.userData.plan1 || {}, 2: res.userData.plan2 || {}, 3: res.userData.plan3 || {} }
+        });
+        syncConfigUI();
+      }
+      document.getElementById('guestControls').classList.add('hidden');
+      document.getElementById('userControls').classList.remove('hidden');
+      document.getElementById('loggedInName').innerText = u;
+      closeAuthModal(); saveLocalState(); renderAll(); toast(res.message, 'success');
+    }).withFailureHandler(err => { hideLoading(); showAuthError('เชื่อมต่อไม่สำเร็จ: ' + err.message); }).registerOrLogin(u, p);
+  }
+  function logoutUser() { state.auth = { loggedIn: false, username: '', password: '' }; document.getElementById('guestControls').classList.remove('hidden'); document.getElementById('userControls').classList.add('hidden'); }
+  async function saveToCloud() {
+    if (!state.auth.loggedIn) return openAuthModal();
+    showLoading('กำลังบันทึกแผนขึ้น Cloud...');
+    try {
+      const { courses, rules, sections, reviews, auth, ...toSave } = state;
+      const res = await callAPI({
+        action: 'saveUserState',
+        username: state.auth.username,
+        password: state.auth.password,
+        stateJson: JSON.stringify(toSave)
+      });
+      hideLoading();
+      toast(res.message || (res.ok ? 'บันทึกสำเร็จ!' : 'บันทึกไม่สำเร็จ'), res.ok ? 'success' : 'error');
+    } catch (err) {
+      hideLoading(); toast('บันทึกไม่สำเร็จ: ' + err.message, 'error');
+    }
+  }
+
+  // Pixel Art Characters & Shareable Card
+  function getPixelAvatarSVG(type) {
+    const baseHead = `<rect x="4" y="3" width="8" height="2" fill="#2b2825"/><rect x="3" y="5" width="10" height="6" fill="#ffd7b5"/><rect x="3" y="4" width="2" height="3" fill="#2b2825"/><rect x="11" y="4" width="2" height="3" fill="#2b2825"/><rect x="5" y="7" width="1" height="2" fill="#1b1917"/><rect x="10" y="7" width="1" height="2" fill="#1b1917"/><rect x="7" y="9" width="2" height="1" fill="#d97757"/>`;
+    if (type === 'speed') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges">${baseHead}<rect x="3" y="5" width="10" height="1" fill="#dc2626"/><rect x="13" y="5" width="2" height="2" fill="#dc2626"/><rect x="4" y="11" width="8" height="4" fill="#9fe870"/><rect x="7" y="12" width="2" height="2" fill="#0e0f0c"/><rect x="1" y="2" width="2" height="2" fill="#ffd11a"/><rect x="2" y="3" width="1" height="2" fill="#ffd11a"/></svg>`;
+    if (type === 'double') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="4" y="1" width="1" height="2" fill="#ffd11a"/><rect x="7" y="1" width="2" height="2" fill="#ffd11a"/><rect x="11" y="1" width="1" height="2" fill="#ffd11a"/><rect x="4" y="2" width="8" height="1" fill="#ffd11a"/>${baseHead}<rect x="4" y="7" width="3" height="2" fill="#0e0f0c"/><rect x="9" y="7" width="3" height="2" fill="#0e0f0c"/><rect x="7" y="7" width="2" height="1" fill="#0e0f0c"/><rect x="4" y="11" width="8" height="4" fill="#b91c1c"/><rect x="7" y="11" width="2" height="4" fill="#ffffff"/></svg>`;
+    if (type === 'chill') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges">${baseHead}<rect x="4" y="2" width="8" height="3" fill="#38c8ff"/><rect x="3" y="4" width="10" height="1" fill="#0284c7"/><rect x="4" y="11" width="8" height="4" fill="#f5d75e"/><rect x="12" y="11" width="3" height="3" fill="#ffffff"/><rect x="13" y="12" width="1" height="1" fill="#78350f"/></svg>`;
+    return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges">${baseHead}<rect x="4" y="6" width="3" height="3" fill="none" stroke="#3f3b36" stroke-width="0.8"/><rect x="9" y="6" width="3" height="3" fill="none" stroke="#3f3b36" stroke-width="0.8"/><rect x="4" y="11" width="8" height="4" fill="#5e6ad2"/><rect x="7" y="11" width="2" height="2" fill="#e2f6d5"/></svg>`;
+  }
+
+  function openSummaryCard() {
+    const pct = document.getElementById('percentBadge').innerText;
+    const targetY = Number(state.targetGradYears);
+    let pKey = 'balance', persona = 'สายวางแผนสมดุล 🎯';
+    if (state.studyMode === 'DOUBLE') { pKey = 'double'; persona = 'สายโหดเอกคู่ 👑'; }
+    else if (targetY <= 3.5) { pKey = 'speed'; persona = 'สายสปีดรันจบไว ⚡'; }
+    else if (targetY >= 4.5) { pKey = 'chill'; persona = 'สายชิลเน้นคุณภาพ ☕'; }
+    document.getElementById('cardPixelAvatar').innerHTML = getPixelAvatarSVG(pKey);
+    document.getElementById('cardPersona').innerText = persona;
+    document.getElementById('cardUserName').innerText = state.auth.loggedIn ? state.auth.username : 'นักศึกษา TBS';
+    document.getElementById('cardTrack').innerText = `เอก ${state.major}` + (state.minor !== 'NONE' ? ` • โท ${state.minor}` : '');
+    document.getElementById('cardPercent').innerText = pct;
+    document.getElementById('cardBar').style.width = pct;
+    document.getElementById('cardGrad').innerText = document.getElementById('gradForecastText').innerText;
+    document.getElementById('cardCredits').innerText = document.getElementById('creditText').innerText.split(' (')[0];
+    document.getElementById('summaryModal').classList.remove('hidden');
+  }
+  function closeSummaryCard() { document.getElementById('summaryModal').classList.add('hidden'); }
+  function downloadSummaryCard() {
+    html2canvas(document.getElementById('captureCard'), { scale: 2 }).then(canvas => {
+      const link = document.createElement('a');
+      link.download = 'TBS-Study-Plan-V3.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    });
+  }
+</script>
+
+<!-- Footer Disclaimer -->
+<footer class="max-w-5xl mx-auto px-4 pt-2 pb-24 text-center">
+  <p class="text-[11px] text-slate-400 leading-relaxed">
+    หมายเหตุ: ตารางสอนและวันสอบอ้างอิงจากประกาศปีการศึกษา 2569 ของคณะฯ กรุณาตรวจสอบข้อมูลล่าสุดกับ
+    <a href="https://www.reg.tu.ac.th" target="_blank" class="underline hover:text-slate-600">reg.tu.ac.th</a>
+    อีกครั้งก่อนจดทะเบียนจริง
+  </p>
+</footer>
+
+<!-- === UX Quick Fixes Add-on (แก้จุดตกใจ/งง 4 ข้อ) === -->
+<div id="genEdHelpModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+    <div class="flex justify-between items-center">
+      <h4 class="font-bold text-base text-slate-900">เงื่อนไขวิชาศึกษาทั่วไป (30 หน่วยกิต)</h4>
+      <button onclick="document.getElementById('genEdHelpModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+    </div>
+    <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
+      <p>• <strong>บังคับมหาวิทยาลัย (TU):</strong> เก็บตามที่หลักสูตรกำหนด (เช่น TU100–TU109)</p>
+      <p>• <strong>วิชาภาษาอังกฤษ (EL):</strong> เก็บตามระดับที่สอบได้ให้ครบตามเกณฑ์</p>
+      <p>• <strong>ศึกษาทั่วไปเลือกเพิ่ม:</strong> หากลงวิชาหมวดศึกษาทั่วไปนอกเหนือจากในลิสต์ สามารถกดเพิ่มในช่อง <em>"ศึกษาทั่วไปเลือกเพิ่ม"</em> เพื่อให้ระบบนับรวมให้ครบ 30 หน่วยกิตได้ครับ</p>
+    </div>
+    <button onclick="document.getElementById('genEdHelpModal').classList.add('hidden')" class="w-full py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl">เข้าใจแล้ว</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  function applyUXQuickFixes() {
+    try {
+      // 1. เปลี่ยน "ไม่ลงโท (วิชาเลือก)" -> "โทเสรี (ไม่ลงวิชาโท)"
+      document.querySelectorAll('option').forEach(opt => {
+        if (opt.textContent.includes('ไม่ลงโท') && !opt.textContent.includes('โทเสรี')) {
+          opt.textContent = 'โทเสรี (ไม่ลงวิชาโท)';
+        }
+      });
+
+      // 2. ปรับปุ่มเข้าสู่ระบบให้ชัดว่า "(ไม่บังคับ)" + คำอธิบายสั้นๆ
+      document.querySelectorAll('button').forEach(btn => {
+        if (btn.textContent.includes('เข้าสู่ระบบ') && !btn.dataset.uxFixed) {
+          btn.dataset.uxFixed = '1';
+          btn.title = 'ใช้งานฟรีได้ทันทีโดยไม่ต้องสมัคร แต่ถ้าเข้าสู่ระบบจะช่วยเก็บแผนไว้เปิดข้ามเครื่องได้';
+          const textNode = Array.from(btn.childNodes).find(n => n.nodeType === 3 && n.textContent.includes('เข้าสู่ระบบ'));
+          if (textNode) textNode.textContent = textNode.textContent.replace('เข้าสู่ระบบ', 'เข้าสู่ระบบ (ไม่บังคับ)');
+        }
+      });
+
+      // เพิ่มข้อความอธิบายในหน้าต่างล็อกอิน (ถ้ามี)
+      const loginModal = document.getElementById('authModal') || document.getElementById('loginModal');
+      if (loginModal && !loginModal.querySelector('.ux-login-note')) {
+        const note = document.createElement('p');
+        note.className = 'ux-login-note text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 mt-2';
+        note.innerText = 'ใช้งานฟรีได้ทันทีโดยไม่ต้องสมัคร แต่ถ้าเข้าสู่ระบบจะช่วยบันทึกแผนไว้เปิดข้ามเครื่องได้ครับ';
+        const heading = loginModal.querySelector('h3, h2');
+        if (heading && heading.parentNode) heading.parentNode.insertAdjacentElement('afterend', note);
+      }
+
+      // 3. ซ่อนตัวเลข "จบใน 6.5 ปี" ตอนที่ยังไม่ได้ติ๊กวิชาผ่านเลย
+      const passedCount = (typeof state !== 'undefined' && state.passedCourses)
+        ? Object.values(state.passedCourses).filter(v => v === 'PASS').length
+        : 0;
+
+      if (passedCount === 0) {
+        document.querySelectorAll('h1, h2, h3, p, div, span').forEach(el => {
+          if (el.children.length === 0 && /จบใน\s*\d+(\.\d+)?\s*ปี/.test(el.textContent)) {
+            el.textContent = 'รอข้อมูลวิชาที่ผ่าน (ลองติ๊กวิชาด้านล่างดูนะ)';
+          }
+        });
+      }
+
+      // 4. เพิ่มปุ่ม (?) อธิบายเงื่อนไขวิชาศึกษาทั่วไป
+      document.querySelectorAll('h2, h3, h4, p, div, span').forEach(el => {
+        if (el.children.length === 0 && el.textContent.trim().startsWith('ศึกษาทั่วไป') && !el.dataset.genEdTip) {
+          el.dataset.genEdTip = '1';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.innerText = '?';
+          btn.title = 'ดูเงื่อนไขวิชาศึกษาทั่วไป';
+          btn.className = 'ml-1.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold align-middle';
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            document.getElementById('genEdHelpModal').classList.remove('hidden');
+          };
+          el.appendChild(btn);
+        }
+      });
+    } catch (e) {}
+  }
+
+  // รันตอนโหลดหน้า และรันซ้ำทุกครั้งที่เว็บอัปเดตหน้าจอ
+  window.addEventListener('load', () => setTimeout(applyUXQuickFixes, 600));
+  if (typeof window.renderAll === 'function') {
+    const _origRenderAll = window.renderAll;
+    window.renderAll = function () {
+      _origRenderAll.apply(this, arguments);
+      applyUXQuickFixes();
+    };
+  }
+})();
+</script>
+
+<!-- === Pixel Art Spotlight Guide (5 Steps) + Floating Help + Disable AI Button === -->
+<style>
+  .tbs-spot-highlight {
+    position: relative !important;
+    z-index: 9992 !important;
+    box-shadow: 0 0 0 4px #9fe870, 0 0 0 9999px rgba(15, 23, 42, 0.72) !important;
+    border-radius: 14px !important;
+    transition: box-shadow 0.25s ease;
+  }
+  .tbs-ai-disabled {
+    opacity: 0.45 !important;
+    pointer-events: none !important;
+    cursor: not-allowed !important;
+    filter: grayscale(60%);
+  }
+</style>
+
+<!-- ฉากหลังมืดกรณีหาจุดโฟกัสไม่เจอ -->
+<div id="tbsGuideBackdrop" class="hidden fixed inset-0 bg-slate-900/70 z-[9990]"></div>
+
+<!-- กล่องน้อง Pixel Art พาทำทีละสเต็ป -->
+<div id="tbsGuideCard" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 w-[92%] max-w-md bg-white rounded-3xl shadow-2xl border-2 border-slate-900 p-4 sm:p-5 z-[9995]">
+  <div class="flex items-start gap-3">
+    <!-- คาแรคเตอร์ Pixel Art (SVG คมชัดไม่พึ่งลิงก์นอก) -->
+    <div class="shrink-0 w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+      <svg viewBox="0 0 16 16" class="w-11 h-11" style="image-rendering: pixelated;">
+        <rect x="4" y="1" width="8" height="2" fill="#1e293b"/>
+        <rect x="3" y="3" width="10" height="2" fill="#1e293b"/>
+        <rect x="4" y="5" width="8" height="5" fill="#fde68a"/>
+        <rect x="5" y="6" width="2" height="2" fill="#0f172a"/>
+        <rect x="9" y="6" width="2" height="2" fill="#0f172a"/>
+        <rect x="7" y="8" width="2" height="1" fill="#f97316"/>
+        <rect x="3" y="10" width="10" height="4" fill="#163300"/>
+        <rect x="5" y="10" width="6" height="4" fill="#9fe870"/>
+        <rect x="4" y="14" width="3" height="2" fill="#1e293b"/>
+        <rect x="9" y="14" width="3" height="2" fill="#1e293b"/>
+      </svg>
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center justify-between gap-2">
+        <span id="tbsGuideBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">ขั้นตอน 1/5</span>
+        <button id="tbsGuideSkipBtn" onclick="tbsCloseGuide(true)" class="hidden text-[11px] text-slate-400 hover:text-slate-600 underline">ข้าม</button>
+      </div>
+      <h4 id="tbsGuideTitle" class="font-bold text-sm text-slate-900 mt-1"></h4>
+      <p id="tbsGuideText" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+    </div>
+  </div>
+  <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+    <button id="tbsGuidePrevBtn" onclick="tbsStepGuide(-1)" class="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 rounded-xl">ย้อนกลับ</button>
+    <button id="tbsGuideNextBtn" onclick="tbsStepGuide(1)" class="px-4 py-2 bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold rounded-xl shadow-sm">ถัดไป (1/5)</button>
+  </div>
+</div>
+
+<!-- ปุ่มช่วยเหลือลอยมุมขวาล่าง -->
+<div id="tbsHelpFabWrap" class="fixed bottom-5 right-4 z-[9980] flex flex-col items-end gap-2">
+  <div id="tbsHelpMenu" class="hidden bg-white rounded-2xl shadow-xl border border-slate-200 p-2 w-56 space-y-1">
+    <button onclick="tbsStartGuide()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-semibold text-slate-800 flex items-center gap-2">
+      <span>🎯</span> ให้พาทำใหม่อีกรอบ (5 ขั้น)
+    </button>
+    <button onclick="tbsOpenManual()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-semibold text-slate-800 flex items-center gap-2">
+      <span>📖</span> คู่มืออธิบายความหมายทุกปุ่ม
+    </button>
+  </div>
+  <button onclick="document.getElementById('tbsHelpMenu').classList.toggle('hidden')" title="ช่วยเหลือ / คู่มือใช้งาน" class="flex items-center gap-1.5 pl-2.5 pr-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-full shadow-lg border-2 border-[#9fe870]">
+    <svg viewBox="0 0 16 16" class="w-5 h-5" style="image-rendering: pixelated;">
+      <rect x="4" y="1" width="8" height="3" fill="#9fe870"/>
+      <rect x="4" y="4" width="8" height="6" fill="#fde68a"/>
+      <rect x="5" y="6" width="2" height="2" fill="#0f172a"/>
+      <rect x="9" y="6" width="2" height="2" fill="#0f172a"/>
+      <rect x="3" y="10" width="10" height="5" fill="#9fe870"/>
+    </svg>
+    <span class="text-xs font-bold">ช่วยเหลือ ?</span>
+  </button>
+</div>
+
+<!-- หน้าต่างคู่มืออธิบายความหมายทุกปุ่ม -->
+<div id="tbsManualModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[9996] flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="bg-white rounded-3xl max-w-lg w-full p-5 space-y-3 shadow-2xl max-h-[85vh] flex flex-col">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-base text-slate-900">📖 คู่มืออธิบายความหมายทุกปุ่ม</h3>
+      <button onclick="document.getElementById('tbsManualModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+    </div>
+    <div class="overflow-y-auto text-xs text-slate-600 space-y-2.5 pr-1 leading-relaxed">
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+        <p class="font-bold text-slate-900">1. ตั้งค่าหลักสูตร (เอก / โท / เทอมปัจจุบัน / เป้าหมาย)</p>
+        <p>ใช้กำหนดโครงสร้างหน่วยกิตที่ต้องเก็บทั้งหมด เพื่อให้ระบบคำนวณวิชาที่เหลือและปีที่คาดว่าจะจบได้ตรงกับแผนของคุณ</p>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+        <p class="font-bold text-slate-900">2. หน้าเช็กวิชาที่ผ่านแล้ว</p>
+        <p>ติ๊กวิชาที่เรียนผ่านแล้วเพื่อให้ระบบหักหน่วยกิตออก กล่องบนสุดคือเกณฑ์วิชาศึกษาทั่วไป ส่วนวิชาเลือกเสรีให้พิมพ์รหัสและหน่วยกิตเพิ่มเข้าไปเอง</p>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+        <p class="font-bold text-slate-900">3. แท็บวางแผน 4 ปี (แผน 1–3) & ⚡ แผนแนะนำ 1 คลิก</p>
+        <p>สร้างแผนสำรองเทียบกันได้สูงสุด 3 แผน จะกดปุ่ม + หลังชื่อวิชาเพื่อจัดเอง หรือกด <strong>⚡ แผนแนะนำ 1 คลิก</strong> ให้ระบบจัดให้อัตโนมัติตามเป้าหมายและตัวต่อก็ได้</p>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+        <p class="font-bold text-slate-900">4. ปุ่ม AI จัดแผน</p>
+        <p>ปิดการใช้งานชั่วคราวเพื่อปรับปรุงความเสถียร แนะนำให้ใช้ปุ่ม <strong>⚡ แผนแนะนำ 1 คลิก</strong> แทน</p>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+        <p class="font-bold text-slate-900">5. แท็บจัดตารางสอน & วันสอบ</p>
+        <p>เลือกปีการศึกษา/เทอม แล้วกดเพิ่มวิชาที่ต้องการลงเรียน ระบบจะวาดตารางเรียนด้านล่างพร้อมเช็กเวลาเรียนและวันสอบชนกันให้อัตโนมัติ</p>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+        <p class="font-bold text-slate-900">6. ปุ่มเข้าสู่ระบบ (ไม่บังคับ)</p>
+        <p>ใช้งานได้ฟรีโดยไม่ต้องสมัคร ข้อมูลจะเก็บไว้ในเครื่องนี้ แต่ถ้าเข้าสู่ระบบจะช่วยซิงก์แผนไว้เปิดข้ามเครื่องได้</p>
+      </div>
+    </div>
+    <button onclick="document.getElementById('tbsManualModal').classList.add('hidden')" class="w-full py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl">ปิดคู่มือ</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  let curStep = 0;
+  let lastHighlightEl = null;
+
+  // 1. ปิดเฉพาะปุ่ม "ให้ AI จัดแผน" (ไม่ยุ่งกับแท็บวางแผน 4 ปี)
+  function disableAIPlanButtons() {
+    document.querySelectorAll('button').forEach(btn => {
+      const txt = (btn.textContent || '').trim().toLowerCase();
+      const isTargetAI = (txt.includes('ให้ ai จัดแผน') || txt.includes('จัดแผนด้วย ai')) && !txt.includes('4 ปี');
+      if (isTargetAI && !btn.dataset.aiLocked) {
+        btn.dataset.aiLocked = '1';
+        btn.disabled = true;
+        btn.classList.add('tbs-ai-disabled');
+        btn.removeAttribute('onclick');
+        if (!txt.includes('ยังไม่เปิด')) {
+          btn.innerHTML = btn.innerHTML + ' <span class="text-[10px] font-normal">(ยังไม่เปิดใช้งาน)</span>';
+        }
+      }
+    });
+  }
+
+  // ตัวช่วยหา Element บนหน้าเว็บด้วยข้อความ
+  function findElByText(selector, keywords) {
+    const list = Array.from(document.querySelectorAll(selector));
+    return list.find(el => keywords.some(k => (el.textContent || '').includes(k)) && el.offsetParent !== null) || null;
+  }
+
+  const GUIDE_STEPS = [
+    {
+      title: '1. ตั้งค่าตัวตนและเป้าหมาย',
+      text: 'เริ่มจากเลือก "สาขาเอก / วิชาโท / เทอมปัจจุบัน" และตั้งเป้าหมายปีที่อยากเรียนจบ เพื่อให้ระบบคำนวณหน่วยกิตได้ตรงกับแผนของคุณ',
+      find: () => document.querySelector('select')?.closest('section, div.bg-white, div.rounded-2xl') || document.querySelector('select')
+    },
+    {
+      title: '2. ติ๊กวิชาที่เรียนผ่านแล้ว',
+      text: 'กล่องด้านบนคือเงื่อนไขวิชาศึกษาทั่วไป ให้ติ๊กเลือกวิชาที่ผ่านแล้วด้านล่างให้ครบ (เหมือนกับหมวดวิชาอื่นๆ) ส่วน "วิชาเลือกเสรี" ให้พิมพ์กรอกเพิ่มเข้าไป เพื่อให้ระบบคำนวณปีจบจริง',
+      find: () => findElByText('h2, h3, h4, section, div.bg-white', ['ศึกษาทั่วไป', 'วิชาที่ผ่าน'])
+    },
+    {
+      title: '3. วางแผน 4 ปี & ⚡ แผนแนะนำ 1 คลิก',
+      text: 'กดแท็บ "วางแผน 4 ปี" คุณสร้างเทียบได้สูงสุด 3 แผน จะกดปุ่มเพิ่มหลังชื่อวิชาเอง หรือกด "⚡ แผนแนะนำ 1 คลิก" ให้ระบบจัดให้จากเป้าหมายและวิชาที่ผ่านแล้วก็ได้',
+      find: () => findElByText('button, a', ['วางแผน', '4 ปี', 'แผนแนะนำ']),
+      onEnter: () => {
+        const tab = findElByText('button', ['วางแผน', '4 ปี']);
+        if (tab) tab.click();
+      }
+    },
+    {
+      title: '4. ปุ่ม AI จัดแผน (ยังไม่เปิดใช้งาน)',
+      text: 'ตอนนี้ปุ่ม "ให้ AI จัดแผน" ยังไม่เปิดให้บริการนะครับ สามารถใช้ปุ่ม "⚡ แผนแนะนำ 1 คลิก" จัดแผนแทนได้เลย เร็วและแม่นยำกว่า',
+      find: () => document.querySelector('[data-ai-locked="1"]') || findElByText('button', ['AI'])
+    },
+    {
+      title: '5. เช็กตารางสอนและวันสอบ',
+      text: 'กดแท็บ "จัดตารางสอน" เลือกปี/เทอม แล้วกดเพิ่มวิชาที่อยากลงเรียน จากนั้นเลื่อนลงไปดูตารางเรียนและเช็กวันสอบชนกันด้านล่างได้เลย!',
+      find: () => findElByText('button, a', ['ตารางสอน', 'ตารางเรียน']),
+      onEnter: () => {
+        const tab = findElByText('button', ['ตารางสอน', 'ตารางเรียน']);
+        if (tab) tab.click();
+      }
+    }
+  ];
+
+  function clearHighlight() {
+    if (lastHighlightEl) {
+      lastHighlightEl.classList.remove('tbs-spot-highlight');
+      lastHighlightEl = null;
+    }
+  }
+
+  function renderGuideStep() {
+    clearHighlight();
+    disableAIPlanButtons();
+    const step = GUIDE_STEPS[curStep];
+    if (!step) return;
+
+    if (step.onEnter) { try { step.onEnter(); } catch (e) {} }
+
+    setTimeout(() => {
+      const target = step.find ? step.find() : null;
+      const backdrop = document.getElementById('tbsGuideBackdrop');
+      if (target) {
+        backdrop.classList.add('hidden');
+        target.classList.add('tbs-spot-highlight');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        lastHighlightEl = target;
+      } else {
+        backdrop.classList.remove('hidden');
+      }
+
+      document.getElementById('tbsGuideBadge').innerText = `ขั้นตอน ${curStep + 1}/${GUIDE_STEPS.length}`;
+      document.getElementById('tbsGuideTitle').innerText = step.title;
+      document.getElementById('tbsGuideText').innerText = step.text;
+      document.getElementById('tbsGuidePrevBtn').style.visibility = curStep === 0 ? 'hidden' : 'visible';
+      document.getElementById('tbsGuideNextBtn').innerText = curStep === GUIDE_STEPS.length - 1 ? 'เริ่มใช้งานเลย!' : `ถัดไป (${curStep + 1}/${GUIDE_STEPS.length})`;
+
+      // ล็อกปุ่มข้ามเฉพาะสเต็ป 1-2 แล้วแสดงปุ่มข้ามตัวเล็กจางๆ ตั้งแต่สเต็ป 3
+      const skipBtn = document.getElementById('tbsGuideSkipBtn');
+      if (curStep < 2) skipBtn.classList.add('hidden');
+      else skipBtn.classList.remove('hidden');
+
+      document.getElementById('tbsGuideCard').classList.remove('hidden');
+    }, 180);
+  }
+
+  window.tbsStartGuide = function () {
+    document.getElementById('tbsHelpMenu').classList.add('hidden');
+    curStep = 0;
+    renderGuideStep();
+  };
+
+  window.tbsStepGuide = function (delta) {
+    curStep += delta;
+    if (curStep >= GUIDE_STEPS.length) return window.tbsCloseGuide(true);
+    if (curStep < 0) curStep = 0;
+    renderGuideStep();
+  };
+
+  window.tbsCloseGuide = function (markSeen) {
+    clearHighlight();
+    document.getElementById('tbsGuideBackdrop').classList.add('hidden');
+    document.getElementById('tbsGuideCard').classList.add('hidden');
+    if (markSeen) localStorage.setItem('tbs_guide_v3_seen', '1');
+    if (typeof switchTab === 'function') switchTab('checklist');
+    if (typeof state !== 'undefined' && !state.auth.loggedIn) {
+      if (typeof openAuthModal === 'function') openAuthModal();
+    }
+  };
+
+  window.tbsOpenManual = function () {
+    document.getElementById('tbsHelpMenu').classList.add('hidden');
+    document.getElementById('tbsManualModal').classList.remove('hidden');
+  };
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      disableAIPlanButtons();
+      if (!localStorage.getItem('tbs_guide_v3_seen')) {
+        window.tbsStartGuide();
+      }
+    }, 900);
+  });
+
+  if (typeof window.renderAll === 'function') {
+    const _orig = window.renderAll;
+    window.renderAll = function () {
+      _orig.apply(this, arguments);
+      disableAIPlanButtons();
+    };
+  }
+})();
+</script>
+
+<!-- === Recommended Plan Engine V3.3 (Dynamic Target Years + Skip Completed Buckets + Defer 41X) === -->
+<script>
+(function () {
+  // เช็กรหัสวิชาที่ขึ้นต้นด้วย 4 และเลขกลางเป็น 1 (41X เท่านั้น ไม่นับ 42X, 48X)
+  function is41XCourse(code) {
+    return /^[A-Z]{2,4}41\d$/i.test(String(code || '').replace(/\s+/g, ''));
+  }
+
+  window.applyRecommendedPlan = function () {
+    const curIdx = BASE_SEMESTERS.indexOf(state.currentTerm);
+    const targetY = Number(state.targetGradYears || 4);
+    const targetEndMap = { 3.5: 'Y4T1', 4: 'Y4T2', 4.5: 'Y5T1', 5: 'Y5T2' };
+    const endIdx = Math.max(curIdx + 1, BASE_SEMESTERS.indexOf(targetEndMap[targetY] || 'Y4T2'));
+
+    const regularSems = BASE_SEMESTERS.filter((s, idx) => idx > curIdx && idx <= endIdx && !s.endsWith('S'));
+    if (!regularSems.length) return toast('คุณอยู่ในเทอมสุดท้ายตามเป้าหมายแล้ว', 'info');
+
+    // 1. คำนวณหน่วยกิตที่เรียนผ่านแล้วแยกตามหมวด
+    const allC = getAllCourses();
+    const earnedByBucket = { Major: 0, MinorElec: 0, Core: 0, GenEd: 0, Free: 0 };
+    allC.forEach(c => {
+      if (isCoursePassed(c.Course_Code)) {
+        earnedByBucket[classifyBucket(c)] += Number(c.Credits || 3);
+      }
+    });
+    earnedByBucket.GenEd += (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    if (state.major === 'MK') {
+      earnedByBucket.MinorElec += (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    }
+    earnedByBucket.Free += (state.freeElectives || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+
+    // เกณฑ์หน่วยกิตแต่ละหมวด (เช็กวิชาโท: ถ้าลงโทปกติคือ 15-18 นก. อิงตามเกณฑ์ระบบ)
+    const minorTarget = state.studyMode === 'DOUBLE' ? 33 : 18;
+    const targets = { GenEd: 30, Core: 45, Major: 36, MinorElec: minorTarget, Free: 6 };
+
+    const remByBucket = {
+      Major: Math.max(0, targets.Major - earnedByBucket.Major),
+      MinorElec: Math.max(0, targets.MinorElec - earnedByBucket.MinorElec),
+      Core: Math.max(0, targets.Core - earnedByBucket.Core),
+      GenEd: Math.max(0, targets.GenEd - earnedByBucket.GenEd),
+      Free: Math.max(0, targets.Free - earnedByBucket.Free)
+    };
+
+    const totalNeededCr = remByBucket.Major + remByBucket.MinorElec + remByBucket.Core + remByBucket.GenEd;
+    if (totalNeededCr === 0) {
+      return toast('วิชาในหลักสูตรครบ 100% แล้ว! เหลือเช็กแค่วิชาเลือกเสรี', 'success');
+    }
+
+    // 2. เช็กว่าต้องใช้ซัมเมอร์ช่วยไหม (ถ้าเทอมปกติเฉลี่ยเกิน 21 นก./เทอม ให้เปิดซัมเมอร์)
+    const needSummer = totalNeededCr > regularSems.length * 21;
+    const targetSems = BASE_SEMESTERS.filter((s, idx) => idx > curIdx && idx <= endIdx && (needSummer || !s.endsWith('S')));
+    const lastTwoRegSems = regularSems.slice(-2); // 2 เทอมปกติสุดท้ายสำหรับดันวิชา 41X
+
+    // 3. คัดเฉพาะวิชาที่ยังไม่ผ่าน และอยู่ในหมวดที่ยังเก็บไม่ครบเท่านั้น
+    let pool = getFilteredCourses().filter(c => {
+      if (isCoursePassed(c.Course_Code)) return false;
+      const b = classifyBucket(c);
+      if (remByBucket[b] <= 0) return false;
+      if (c.Category === 'Faculty_Elec' && b === 'MinorElec' && state.minor !== 'NONE') return false;
+      return true;
+    });
+
+    // 4. คำนวณคะแนนตัวต่อ (Unlock Score)
+    const directChildren = {};
+    pool.forEach(c => {
+      String(c.Prerequisites || '').split(';').map(s => s.trim()).filter(Boolean).forEach(p => {
+        if (!directChildren[p]) directChildren[p] = [];
+        directChildren[p].push(c.Course_Code);
+      });
+    });
+    const unlockScore = {};
+    const getUnlockCount = (code, visited = new Set()) => {
+      let count = 0;
+      (directChildren[code] || []).forEach(ch => {
+        if (!visited.has(ch)) { visited.add(ch); count += 1 + getUnlockCount(ch, visited); }
+      });
+      return count;
+    };
+    pool.forEach(c => { unlockScore[c.Course_Code] = getUnlockCount(c.Course_Code); });
+
+    const priorityOrder = ['Major', 'MinorElec', 'Core', 'GenEd'];
+    const baseCaps = { Major: 3, MinorElec: 3, Core: 3, GenEd: 99 };
+    const newPlan = {};
+    const completed = new Set(Object.keys(state.passedCourses).filter(k => state.passedCourses[k] === 'PASS'));
+    const plannedAll = new Set(completed);
+
+    const isEligible = (c, semCodes, allow41X) => {
+      const b = classifyBucket(c);
+      if (remByBucket[b] <= 0) return false;
+      if (!allow41X && is41XCourse(c.Course_Code)) return false;
+      const prereqs = String(c.Prerequisites || '').split(';').map(s => s.trim()).filter(Boolean);
+      if (!prereqs.every(p => completed.has(p))) return false;
+      const excl = String(c.Exclude_Courses || '').split(';').map(s => s.trim()).filter(Boolean);
+      if (excl.some(e => plannedAll.has(e))) return false;
+      if (typeof INTERNSHIP_CODES !== 'undefined' && INTERNSHIP_CODES.includes(c.Course_Code) && semCodes.length > 0) return false;
+      return true;
+    };
+
+    // เรียงลำดับในหมวด: วิชา 41X ไว้ท้ายสุด -> ตัวต่อเยอะสุดก่อน -> Bottleneck -> Major_Core
+    const sortWithinBucket = (a, b) =>
+      (is41XCourse(a.Course_Code) ? 1 : 0) - (is41XCourse(b.Course_Code) ? 1 : 0) ||
+      (unlockScore[b.Course_Code] || 0) - (unlockScore[a.Course_Code] || 0) ||
+      (String(b.Is_Bottleneck).toUpperCase() === 'TRUE' ? 1 : 0) - (String(a.Is_Bottleneck).toUpperCase() === 'TRUE' ? 1 : 0) ||
+      (a.Category === 'Major_Core' ? 0 : 1) - (b.Category === 'Major_Core' ? 0 : 1) ||
+      String(a.Course_Code).localeCompare(String(b.Course_Code));
+
+    let totalPlannedCr = 0, usedRegSems = 0, usedSummerSems = 0;
+
+    targetSems.forEach((sem, sIdx) => {
+      newPlan[sem] = [];
+      const isSummer = sem.endsWith('S');
+      const remRegInclNow = targetSems.slice(sIdx).filter(s => !s.endsWith('S')).length;
+      const remRegAfter = Math.max(0, remRegInclNow - (isSummer ? 0 : 1));
+      const remTotalCrNow = remByBucket.Major + remByBucket.MinorElec + remByBucket.Core + remByBucket.GenEd;
+
+      if (remTotalCrNow <= 0) { delete newPlan[sem]; return; }
+
+      // เกลี่ยหน่วยกิตต่อเทอมแบบ Dynamic ตามเป้าหมายเรียนจบ (ทำให้ 3.5 / 4 / 4.5 ปีต่างกันจริง)
+      let semLimitCr = 6;
+      if (!isSummer) {
+        const rawAvg = remTotalCrNow / Math.max(1, remRegInclNow);
+        semLimitCr = Math.min(22, Math.max(9, Math.ceil(rawAvg / 3) * 3));
+      } else {
+        semLimitCr = Math.min(9, Math.max(3, Math.ceil((remTotalCrNow - remRegAfter * 21) / 3) * 3));
+      }
+
+      const isLateTerm = lastTwoRegSems.includes(sem) || remRegAfter === 0;
+      const semCount = { Major: 0, MinorElec: 0, Core: 0, GenEd: 0 };
+      let semCr = 0;
+
+      const pickCourse = (c) => {
+        const b = classifyBucket(c), cr = Number(c.Credits || 3);
+        newPlan[sem].push(c.Course_Code);
+        plannedAll.add(c.Course_Code);
+        semCr += cr;
+        totalPlannedCr += cr;
+        semCount[b]++;
+        remByBucket[b] = Math.max(0, remByBucket[b] - cr);
+        pool = pool.filter(x => x.Course_Code !== c.Course_Code);
+      };
+
+      // รอบ 1: ดันวิชาตัวต่อสำคัญก่อน (ถ้าไม่ใช่ 2 เทอมท้าย ให้ยังไม่หยิบ 41X)
+      priorityOrder.forEach(b => {
+        const unlockers = pool.filter(c => classifyBucket(c) === b && unlockScore[c.Course_Code] > 0 && isEligible(c, newPlan[sem], isLateTerm)).sort(sortWithinBucket);
+        for (const c of unlockers) {
+          if (semCount[b] < baseCaps[b] && remByBucket[b] > 0 && semCr + Number(c.Credits || 3) <= semLimitCr) pickCourse(c);
+        }
+      });
+
+      // รอบ 2: หยิบตามลำดับความสำคัญ เอก -> โท -> แกน -> ศึกษาทั่วไป (คุมเอกไม่เกิน 3 วิชา)
+      for (const b of priorityOrder) {
+        const cands = pool.filter(c => classifyBucket(c) === b && isEligible(c, newPlan[sem], isLateTerm)).sort(sortWithinBucket);
+        for (const c of cands) {
+          if (semCount[b] < baseCaps[b] && remByBucket[b] > 0 && semCr + Number(c.Credits || 3) <= semLimitCr) pickCourse(c);
+        }
+      }
+
+      // รอบ 3: ปลดล็อกเกิน 3 วิชา หรือยอมหยิบ 41X เฉพาะกรณีที่จำเป็นต้องลงให้ทันเป้าจริงๆ
+      if (semCr < semLimitCr) {
+        for (const b of priorityOrder) {
+          const mustExceedCap = Math.ceil(remByBucket[b] / 3) > remRegAfter * baseCaps[b];
+          const extras = pool.filter(c => classifyBucket(c) === b && isEligible(c, newPlan[sem], true)).sort(sortWithinBucket);
+          for (const c of extras) {
+            if (!mustExceedCap && semCount[b] >= baseCaps[b]) continue;
+            if (remByBucket[b] > 0 && semCr + Number(c.Credits || 3) <= semLimitCr) pickCourse(c);
+          }
+        }
+      }
+
+      if (newPlan[sem].length > 0) {
+        if (isSummer) usedSummerSems++; else usedRegSems++;
+        newPlan[sem].forEach(code => completed.add(code));
+      } else {
+        delete newPlan[sem];
+      }
+    });
+
+    // อัปเดตแผนปัจจุบันและแสดงผล
+    state.plans[state.activePlan] = newPlan;
+    if (usedSummerSems > 0) state.showSummer = true;
+    if (targetY >= 4.5) state.showYear5 = true;
+
+    const avgCr = usedRegSems ? (totalPlannedCr / usedRegSems).toFixed(1) : '0';
+    const labelMap = { Major: `เอก ${state.major}`, MinorElec: state.minor !== 'NONE' ? `โท ${state.minor}` : 'วิชาเลือก', Core: 'แกนร่วม', GenEd: 'ศึกษาทั่วไป' };
+    const skipped = Object.entries(earnedByBucket)
+      .filter(([k, v]) => k !== 'Free' && v >= targets[k])
+      .map(([k]) => labelMap[k]);
+    const skipTxt = skipped.length ? ` • ข้ามหมวดที่ครบแล้ว: ${skipped.join(', ')}` : '';
+    const freeTxt = remByBucket.Free > 0 ? ` • เหลือเสรีอีก ${remByBucket.Free} นก.` : '';
+
+    const adviceEl = document.getElementById('aiAdviceText');
+    const adviceBox = document.getElementById('aiAdviceBox');
+    if (adviceEl && adviceBox) {
+      adviceEl.innerText = `จัดแผนตามเป้าจบ ${targetY} ปี (เฉลี่ย ${avgCr} นก./เทอม${usedSummerSems ? ` + ซัมเมอร์ ${usedSummerSems} เทอม` : ''})${skipTxt}${freeTxt} • ดันรหัส 41X ไว้ช่วงท้ายแล้ว`;
+      adviceBox.classList.remove('hidden');
+    }
+
+    saveLocalState();
+    renderAll();
+    toast(`จัดแผนแนะนำตามเป้า ${targetY} ปี เรียบร้อย! (เฉลี่ย ${avgCr} นก./เทอม)`, 'success');
+  };
+})();
+</script>
+
+<!-- === Anonymous KPI Tracker (นับยอดผู้ใช้งานไม่ซ้ำคน) === -->
+<script>
+(function () {
+  function getVisitorId() {
+    let vid = localStorage.getItem('tbs_visitor_id');
+    if (!vid) {
+      vid = 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem('tbs_visitor_id', vid);
+    }
+    return vid;
+  }
+
+  function trackEvent(eventName) {
+    try {
+      const vid = getVisitorId();
+      const major = (typeof state !== 'undefined' && state.major) ? state.major : '-';
+      const target = (typeof state !== 'undefined' && state.targetGradYears) ? state.targetGradYears : '-';
+      callAPI({ action: 'logUserActivity', visitorId: vid, eventName, major, targetYears: target }).catch(() => {});
+    } catch (e) {}
+  }
+
+  // บันทึกตอนเปิดเว็บ (1 ครั้งต่อการเปิดเบราว์เซอร์)
+  window.addEventListener('load', () => {
+    if (!sessionStorage.getItem('tbs_visit_logged')) {
+      sessionStorage.setItem('tbs_visit_logged', '1');
+      setTimeout(() => trackEvent('visit'), 1500);
+    }
+  });
+
+  // แถม: เก็บยอดตอนมีคนกดใช้ "แผนแนะนำ 1 คลิก" ด้วย
+  if (typeof window.applyRecommendedPlan === 'function') {
+    const _origRec = window.applyRecommendedPlan;
+    window.applyRecommendedPlan = function () {
+      trackEvent('click_1click_plan');
+      return _origRec.apply(this, arguments);
+    };
+  }
+})();
+</script>
+
+<!-- === Strict Auth Modal (แยกเข้าสู่ระบบ vs สมัครสมาชิกชัดเจน) === -->
+<div id="tbsStrictAuthModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[9998] flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+    <div class="flex justify-between items-center">
+      <h3 class="font-bold text-base text-slate-900">บัญชีผู้ใช้ (ไม่บังคับ)</h3>
+      <button type="button" onclick="document.getElementById('tbsStrictAuthModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+    </div>
+
+    <!-- แถบสลับโหมด -->
+    <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+      <button type="button" id="tbsTabLogin" onclick="tbsSwitchAuthMode('login')" class="py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">เข้าสู่ระบบ</button>
+      <button type="button" id="tbsTabRegister" onclick="tbsSwitchAuthMode('register')" class="py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition">สมัครสมาชิกใหม่</button>
+    </div>
+
+    <p class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+      ใช้งานฟรีได้ทันทีโดยไม่ต้องสมัคร แต่ถ้าเข้าสู่ระบบจะช่วยเก็บแผนไว้เปิดข้ามเครื่องได้ครับ
+    </p>
+
+    <!-- กล่องแจ้งเตือนเมื่อกรอกผิด -->
+    <div id="tbsAuthError" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 font-medium"></div>
+
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้ใช้</label>
+        <input id="tbsAuthUser" type="text" placeholder="เช่น champ_mkt" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (PIN)</label>
+        <input id="tbsAuthPass" type="password" placeholder="กรอกรหัสผ่าน" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+      </div>
+      <div id="tbsAuthConfirmWrap" class="hidden">
+        <label class="block text-xs font-semibold text-slate-700 mb-1">ยืนยันรหัสผ่านอีกครั้ง</label>
+        <input id="tbsAuthConfirm" type="password" placeholder="กรอกรหัสผ่านเดิมอีกครั้ง" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+      </div>
+    </div>
+
+    <button type="button" id="tbsAuthSubmitBtn" onclick="tbsSubmitStrictAuth()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+      เข้าสู่ระบบ
+    </button>
+
+    <button type="button" onclick="document.getElementById('tbsStrictAuthModal').classList.add('hidden')" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium rounded-xl transition">
+  ใช้งานแบบผู้เยี่ยมชมไปก่อน (ไม่ต้องสมัคร)
+    </button>
+
+    <p id="tbsAuthHint" class="text-[11px] text-center text-slate-500">
+      ยังไม่มีบัญชี? กดสลับไปแท็บ <strong>สมัครสมาชิกใหม่</strong> ด้านบนได้เลย
+    </p>
+  </div>
+</div>
+
+<script>
+(function () {
+  let tbsAuthMode = 'login';
+
+  window.tbsSwitchAuthMode = function (mode) {
+    tbsAuthMode = mode;
+    const isReg = mode === 'register';
+    const tabL = document.getElementById('tbsTabLogin');
+    const tabR = document.getElementById('tbsTabRegister');
+    tabL.className = isReg ? 'py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition' : 'py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
+    tabR.className = isReg ? 'py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition' : 'py-2 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition';
+
+    document.getElementById('tbsAuthConfirmWrap').classList.toggle('hidden', !isReg);
+    document.getElementById('tbsAuthSubmitBtn').innerText = isReg ? 'สร้างบัญชีและบันทึกแผน' : 'เข้าสู่ระบบ';
+    document.getElementById('tbsAuthHint').innerHTML = isReg
+      ? 'มีบัญชีอยู่แล้ว? กดสลับไปแท็บ <strong>เข้าสู่ระบบ</strong> ด้านบนได้เลย'
+      : 'ยังไม่มีบัญชี? กดสลับไปแท็บ <strong>สมัครสมาชิกใหม่</strong> ด้านบนได้เลย';
+    document.getElementById('tbsAuthError').classList.add('hidden');
+  };
+
+  function showAuthError(msg) {
+    const err = document.getElementById('tbsAuthError');
+    err.innerText = msg;
+    err.classList.remove('hidden');
+  }
+
+  window.tbsSubmitStrictAuth = async function () {
+    const u = document.getElementById('tbsAuthUser').value.trim();
+    const p = document.getElementById('tbsAuthPass').value.trim();
+    const c = document.getElementById('tbsAuthConfirm').value.trim();
+    const btn = document.getElementById('tbsAuthSubmitBtn');
+
+    if (!u || !p) return showAuthError('กรุณากรอกชื่อผู้ใช้และรหัสผ่านให้ครบถ้วน');
+    if (tbsAuthMode === 'register' && p !== c) {
+      return showAuthError('รหัสผ่านทั้ง 2 ช่องไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง');
+    }
+
+    document.getElementById('tbsAuthError').classList.add('hidden');
+    btn.disabled = true;
+    btn.innerText = 'กำลังตรวจสอบ...';
+
+    try {
+      const { courses, rules, sections, reviews, auth, ...toSave } = state;
+      const res = await callAPI({
+        action: 'authUserStrict',
+        mode: tbsAuthMode,
+        username: u,
+        password: p,
+        currentStateJson: JSON.stringify(toSave)
+      });
+      btn.disabled = false;
+      btn.innerText = tbsAuthMode === 'register' ? 'สร้างบัญชีและบันทึกแผน' : 'เข้าสู่ระบบ';
+
+      if (!res || !res.ok) {
+        return showAuthError((res && res.message) || 'ไม่สามารถทำรายการได้ กรุณาลองใหม่');
+      }
+      if (tbsAuthMode === 'login' && res.stateJson && typeof state !== 'undefined') {
+        try {
+          Object.assign(state, JSON.parse(res.stateJson));
+          syncConfigUI();
+          saveLocalState();
+          renderAll();
+        } catch (e) {}
+      }
+      localStorage.setItem('tbs_logged_in_user', res.username);
+      state.auth = { loggedIn: true, username: res.username, password: p };
+      document.getElementById('guestControls').classList.add('hidden');
+      document.getElementById('userControls').classList.remove('hidden');
+      document.getElementById('loggedInName').innerText = res.username;
+      document.getElementById('tbsStrictAuthModal').classList.add('hidden');
+      toast(res.message, 'success');
+    } catch (e) {
+      btn.disabled = false;
+      btn.innerText = tbsAuthMode === 'register' ? 'สร้างบัญชีและบันทึกแผน' : 'เข้าสู่ระบบ';
+      showAuthError('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองอีกครั้ง');
+    }
+  };
+
+  // ดักปุ่ม "เข้าสู่ระบบ" เดิมให้มาเปิดหน้าต่างใหม่นี้แทน
+  function bindStrictAuthButton() {
+    document.querySelectorAll('button').forEach(btn => {
+      if ((btn.textContent || '').includes('เข้าสู่ระบบ') && !btn.closest('#tbsStrictAuthModal') && !btn.dataset.strictAuthBound) {
+        btn.dataset.strictAuthBound = '1';
+        btn.removeAttribute('onclick');
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          tbsSwitchAuthMode('login');
+          document.getElementById('tbsStrictAuthModal').classList.remove('hidden');
+        });
+      }
+    });
+  }
+
+  window.addEventListener('load', () => setTimeout(bindStrictAuthButton, 800));
+  if (typeof window.renderAll === 'function') {
+    const _orig = window.renderAll;
+    window.renderAll = function () {
+      _orig.apply(this, arguments);
+      bindStrictAuthButton();
+    };
+  }
+})();
+</script>
+</body>
+</html>
