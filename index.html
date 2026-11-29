@@ -48,7 +48,8 @@
     @keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
     .toast { animation:toastIn .2s ease; }
     main { min-height: 100vh; }
-    #categoryBars { min-height: 58px; }
+    #categoryBars { min-height: 210px; }
+    @media (min-width: 640px) { #categoryBars { min-height: 58px; } }
     #genEdRulesGrid { min-height: 84px; }
     #checklistAccordion { min-height: 400px; }
   </style>
