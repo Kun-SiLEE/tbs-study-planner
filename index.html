@@ -3181,5 +3181,115 @@ window.renderChecklist = function () {
   }).join('');
 };
 </script>
+<script>
+// === UX Fix: 1) กดกล่องเงื่อนไข GenEd เพื่อวาร์ปไปติ๊กวิชาได้ + 2) จิ้มการ์ดวิชาตรงไหนก็ได้ ===
+
+// 1. ฟังก์ชันวาร์ปจากกล่องเงื่อนไข GenEd ลงไปที่หมวดวิชาศึกษาทั่วไป
+window.jumpToGenEd = function (isExtra) {
+  if (isExtra) {
+    const inp = document.getElementById('genEdExtraCode');
+    if (inp) {
+      inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => inp.focus(), 300);
+    }
+    return;
+  }
+  state.openAccordions.GenEd = true;
+  renderChecklist();
+  setTimeout(() => {
+    const btn = document.querySelector("button[onclick=\"toggleAccordion('GenEd')\"]");
+    if (btn) {
+      btn.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast('เลื่อนมาที่หมวดศึกษาทั่วไปแล้ว แตะติ๊กวิชาที่ผ่านได้เลย', 'info');
+    }
+  }, 60);
+};
+
+// อัปเกรดกล่อง 6 เงื่อนไข GenEd ให้เป็นปุ่มกดได้จริง
+window.renderGenEdRules = function () {
+  const g = evaluateGenEd();
+  const items = [
+    { label:'ความเท่าทันโลก (TU101 หรือ TU109)', ok:g.r1, isExtra:false },
+    { label:'สุนทรียะฯ (TU102, TU106, LAS101, EL105)', ok:g.r2, isExtra:false },
+    { label:'คณิตฯ/เทคโน (TU103 หรือ TU107)', ok:g.r3, isExtra:false },
+    { label:'สุขภาวะฯ (EL125, EL295)', ok:g.r4, isExtra:false },
+    { label:'บริการสังคม (TU100)', ok:g.r5, isExtra:false },
+    { label:'เลือกเพิ่มหมวดใดก็ได้ 1 วิชา (3 นก.)', ok:g.r6, isExtra:true }
+  ];
+  document.getElementById('genEdRulesGrid').innerHTML = items.map(it => `
+    <button type="button" onclick="jumpToGenEd(${it.isExtra})"
+      class="w-full text-left px-3 py-2 rounded-lg border flex items-center justify-between gap-2 transition active:scale-[0.98] cursor-pointer ${it.ok ? 'bg-[#d9f3e1]/60 border-emerald-200 text-emerald-900 hover:bg-[#d9f3e1]' : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-400 hover:bg-slate-100'}">
+      <span class="flex items-center gap-2 min-w-0">
+        ${ico(it.ok ? 'ok' : 'alert', it.ok ? 'text-emerald-600 shrink-0' : 'text-slate-400 shrink-0')}
+        <span class="truncate">${it.label}</span>
+      </span>
+      <span class="text-[10px] font-semibold shrink-0 ${it.ok ? 'text-emerald-700' : 'text-slate-400'}">${it.ok ? 'ครบ' : 'ไปติ๊ก ↓'}</span>
+    </button>`).join('');
+
+  let genEdCr = g.extraCr;
+  state.courses.forEach(c => { if (c.Category === 'GenEd' && isCoursePassed(c.Course_Code)) genEdCr += Number(c.Credits || 3); });
+  const badge = document.getElementById('genEdRuleBadge');
+  badge.innerText = `${genEdCr} / 30 นก.` + (g.allMet && genEdCr >= 30 ? ' ✓ ครบ' : '');
+  badge.className = (g.allMet && genEdCr >= 30) ? 'px-3 py-1 rounded-full text-xs font-bold bg-[#d9f3e1] text-emerald-800' : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+};
+
+// 2. อัปเกรดการ์ดรายวิชาให้จิ้มตรงไหนก็ได้ทั้งกล่อง (ลด Dead Clicks บนมือถือ)
+window.renderSingleCourseCard = function (c, mustGradeC, badgeText = '') {
+  const status = state.passedCourses[c.Course_Code] || '';
+  const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
+  const revCount = state.reviews.filter(r => r.Course_Code === c.Course_Code).length;
+
+  const missingPrereqs = (c && c.Prerequisites)
+    ? String(c.Prerequisites).split(/[,;]/).map(s => s.trim()).filter(p => p && !isCoursePassed(p))
+    : [];
+  const isLocked = missingPrereqs.length > 0 && status !== 'PASS';
+  const lockMsg = `ต้องผ่านวิชา ${missingPrereqs.join(', ')} ก่อน`;
+
+  const cardClass = isLocked
+    ? 'bg-red-50/70 border-red-300 cursor-not-allowed'
+    : status === 'PASS'
+      ? 'bg-[#d9f3e1]/40 border-emerald-300 cursor-pointer hover:border-emerald-400 active:scale-[0.99]'
+      : 'bg-white border-slate-200 cursor-pointer hover:border-slate-400 active:scale-[0.99]';
+
+  const cardOnClick = isLocked
+    ? `toast('${lockMsg}', 'error')`
+    : `setCourseStatus('${c.Course_Code}', '${status === 'PASS' ? '' : 'PASS'}')`;
+
+  return `
+    <div onclick="${cardOnClick}" class="p-3 rounded-xl border text-xs transition select-none ${cardClass}">
+      <div class="flex items-start gap-2.5">
+        <input type="checkbox" ${status === 'PASS' ? 'checked' : ''}
+          onclick="event.stopPropagation(); ${isLocked ? `event.preventDefault(); toast('${lockMsg}', 'error');` : ''}"
+          ${isLocked ? '' : `onchange="setCourseStatus('${c.Course_Code}', this.checked ? 'PASS' : '')"`}
+          class="mt-0.5 w-4 h-4 ${isLocked ? 'accent-red-600 cursor-not-allowed opacity-60' : 'accent-emerald-600 cursor-pointer'}">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="font-bold ${isLocked ? 'text-red-800' : 'text-slate-900'}">${c.Course_Code}</span>
+              <span class="px-1.5 py-0.5 rounded ${isLocked ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'} text-[10px]">${c.Credits} นก.</span>
+              ${isLocked ? `<span class="px-1.5 py-0.5 rounded bg-red-600 text-white font-semibold text-[10px]">${ico('lock')} ล็อก</span>` : ''}
+              ${badgeText ? `<span class="px-1.5 py-0.5 rounded bg-[#e6e0f5] text-[#391c57] font-semibold text-[10px]">${badgeText}</span>` : ''}
+              ${isBot ? `<span title="มีวิชาอื่นต้องเรียนต่อจากวิชานี้ ห้ามดรอป" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">${ico('flame')} ตัวต่อสำคัญ</span>` : ''}
+            </div>
+            <button onclick="event.stopPropagation(); openReviewModal('${c.Course_Code}')" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0" title="อ่าน/เขียนรีวิว">
+              ${ico('msg')} ${revCount || ''}
+            </button>
+          </div>
+          <p class="${isLocked ? 'text-red-700/80' : 'text-slate-600'} line-clamp-2 mt-0.5">${c.Course_Name_TH}</p>
+          ${c.Prerequisites ? `<p class="text-[11px] font-medium ${isLocked ? 'text-red-600' : 'text-emerald-700'} mt-0.5">${isLocked ? '🔒 ต้องผ่านก่อน: ' + missingPrereqs.join(', ') : '✓ ผ่านตัวต่อแล้ว (' + c.Prerequisites + ')'}</p>` : ''}
+          ${mustGradeC ? `
+            <button onclick="event.stopPropagation(); ${isLocked ? `toast('${lockMsg}', 'error')` : `setCourseStatus('${c.Course_Code}', '${status === 'PASS' ? '' : 'PASS'}')`}"
+              class="mt-1.5 text-[10px] px-2 py-0.5 rounded border transition ${isLocked
+                ? 'bg-red-100 text-red-700 border-red-300 cursor-not-allowed'
+                : status === 'PASS'
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-white text-slate-600 border-slate-300 hover:bg-emerald-50'}">
+              ${status === 'PASS' ? '✓ ได้ไม่ต่ำกว่า C' : 'ติ๊กถ้าได้ไม่ต่ำกว่า C'}
+            </button>` : ''}
+        </div>
+      </div>
+    </div>`;
+};
+</script>
 </body>
 </html>
