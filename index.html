@@ -398,31 +398,31 @@
     </div>
 
     <div id="plannerWorkspace" class="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
-      <div class="bg-white p-3.5 rounded-xl border border-slate-200 lg:sticky lg:top-16 max-h-[78vh] flex flex-col gap-2.5">
+      <div class="bg-white p-4 rounded-xl border border-[#e5e3df] lg:sticky lg:top-16 max-h-[80vh] flex flex-col gap-3">
         <div class="flex justify-between items-center">
-          <h3 class="font-semibold text-sm text-slate-900">วิชาที่ต้องลงเพิ่ม</h3>
-          <button onclick="toggleCustomCourseForm()" class="text-xs font-semibold text-red-700 hover:underline">+ วิชานอกคณะ</button>
-        </div>
-
-        <div id="customCourseForm" class="hidden p-2.5 bg-slate-50 rounded-lg border border-slate-200 space-y-2 text-xs">
-          <input id="custPlanCode" type="text" placeholder="รหัสวิชา เช่น JP171" class="w-full px-2 py-1 border border-slate-300 rounded">
-          <input id="custPlanName" type="text" placeholder="ชื่อวิชา (ไม่บังคับ)" class="w-full px-2 py-1 border border-slate-300 rounded">
-          <div class="flex gap-1.5">
-            <input id="custPlanCredits" type="number" step="0.5" value="3" class="w-16 px-2 py-1 border border-slate-300 rounded">
-            <select id="custPlanTerm" class="flex-1 px-2 py-1 border border-slate-300 rounded"></select>
+          <div>
+            <h3 class="font-semibold text-sm text-[#1a1a1a]">วิชาที่ต้องลงเพิ่ม</h3>
+            <p class="text-[11px] text-[#787671]">กดเปิดหมวด แล้วจิ้ม "+ ลงเทอม"</p>
           </div>
-          <button onclick="addCustomPlanCourse()" class="w-full py-1.5 bg-slate-900 text-white font-semibold rounded">เพิ่มลงเทอม</button>
+          <button onclick="toggleCustomCourseForm()" class="text-xs font-medium text-[#0075de] hover:underline">+ วิชานอกคณะ</button>
         </div>
 
-        <select id="poolCategoryFilter" onchange="renderPlanner()" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg">
-          <option value="ALL">ทุกหมวดวิชา</option>
-          <option value="Core">วิชาแกนร่วมบังคับ</option>
-          <option value="Major_Core">วิชาเอกบังคับ</option>
-          <option value="Major_Elec">วิชาเอกเลือก</option>
-          <option value="GenEd">วิชาศึกษาทั่วไป</option>
-          <option value="Faculty_Elec">วิชากลางคณะ</option>
-        </select>
-        <div id="unplannedPool" class="space-y-2 overflow-y-auto flex-1 min-h-[120px] pr-1" ondragover="allowDrop(event)" ondrop="dropToPool(event)"></div>
+        <div id="customCourseForm" class="hidden p-3 bg-[#f6f5f4] rounded-lg border border-[#e5e3df] space-y-2 text-xs">
+          <input id="custPlanCode" type="text" placeholder="รหัสวิชา เช่น JP171" class="w-full px-2.5 py-1.5 border border-[#c8c4be] rounded-lg">
+          <input id="custPlanName" type="text" placeholder="ชื่อวิชา (ไม่บังคับ)" class="w-full px-2.5 py-1.5 border border-[#c8c4be] rounded-lg">
+          <div class="flex gap-1.5">
+            <input id="custPlanCredits" type="number" step="0.5" value="3" class="w-16 px-2 py-1.5 border border-[#c8c4be] rounded-lg">
+            <select id="custPlanTerm" class="flex-1 px-2 py-1.5 border border-[#c8c4be] rounded-lg"></select>
+          </div>
+          <button onclick="addCustomPlanCourse()" class="w-full py-1.5 bg-[#5645d4] hover:bg-[#4534b3] text-white font-medium rounded-lg">เพิ่มลงเทอม</button>
+        </div>
+
+        <!-- Notion Search Pill -->
+        <input id="poolSearchInput" oninput="renderPlanner()" type="text" placeholder="🔍 ค้นหารหัสหรือชื่อวิชา..."
+          class="w-full px-3 py-2 text-xs bg-[#f6f5f4] text-[#1a1a1a] border border-[#e5e3df] rounded-lg focus:bg-white focus:border-[#5645d4]">
+
+        <!-- Categorized Accordions (พับเก็บได้เหมือน Tab 1) -->
+        <div id="unplannedPool" class="space-y-2 overflow-y-auto flex-1 min-h-[160px] pr-1" ondragover="allowDrop(event)" ondrop="dropToPool(event)"></div>
       </div>
 
       <div id="semestersGrid" class="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
@@ -613,35 +613,75 @@
   </div>
 </div>
 
-<!-- Shareable Summary Card Modal (9:16 Wise Style + Pixel Art) -->
-<div id="summaryModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-  <div class="bg-white rounded-3xl max-w-xs w-full p-5 space-y-4 shadow-2xl">
-    <div id="captureCard" class="rounded-3xl p-6 bg-wise-ink text-white space-y-4 shadow-lg aspect-[9/15] flex flex-col justify-between">
-      <div class="flex justify-between items-center">
-        <span class="text-[11px] font-bold tracking-wider uppercase bg-wise-lime text-wise-ink px-3 py-1 rounded-full">TBS Study Planner</span>
-        <span class="text-xs text-slate-400">2566</span>
+<!-- Shareable Summary Card Modal (Nintendo 2001 Console Chrome + Pixel Art) -->
+<div id="summaryModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target===this)closeSummaryCard()">
+  <div class="bg-white rounded-xl max-w-xs w-full p-4 space-y-3 shadow-2xl border border-[#e5e3df]">
+    <!-- ตัวการ์ดสไตล์ Nintendo 2001 Beveled Hardware -->
+    <div id="captureCard" class="p-3.5 bg-[#7a8aba] text-[#21242e] aspect-[9/15] flex flex-col justify-between select-none"
+         style="border-top:3px solid #9fbee7; border-left:3px solid #9fbee7; border-right:3px solid #3d4f97; border-bottom:3px solid #3d4f97; border-radius:6px;">
+      <!-- Top Carbon Command Bar -->
+      <div class="bg-[#21242e] px-2.5 py-1.5 flex justify-between items-center" style="border-bottom:2px solid #3d4f97;">
+        <span class="bg-white text-[#e60012] font-black text-[10px] px-2 py-0.5 rounded-full tracking-wider">TBS 2566</span>
+        <span id="cardRankBadge" class="text-[#ecab37] font-bold text-[10px] tracking-wider uppercase">LV.1 NEWBIE</span>
       </div>
-      <div class="flex flex-col items-center text-center space-y-2 py-1">
-        <div id="cardPixelAvatar" class="w-24 h-24 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center p-2"></div>
-        <p id="cardPersona" class="text-xs font-bold text-wise-lime uppercase tracking-wide">สายวางแผนสมดุล</p>
-        <h3 id="cardUserName" class="text-xl font-extrabold leading-tight">นักศึกษา TBS</h3>
-        <p id="cardTrack" class="text-xs text-slate-300">เอกการตลาด</p>
+
+      <!-- Hero Plate + Pixel Avatar -->
+      <div id="cardHeroPlate" class="bg-[#acace7] p-3 flex flex-col items-center text-center space-y-1.5 my-1"
+           style="border-top:2px solid #3d4f97; border-left:2px solid #3d4f97; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; border-radius:4px;">
+        <div id="cardPixelAvatar" class="w-24 h-24 bg-[#21242e] p-2 flex items-center justify-center"
+             style="border:2px solid #3d4f97; border-radius:4px;"></div>
+        <span id="cardPersona" class="inline-block bg-[#ecab37] text-[#21242e] text-[11px] font-black px-2.5 py-0.5 uppercase tracking-wide" style="border-radius:2px;">สายเป๊ะจบ 4 ปี</span>
+        <h3 id="cardUserName" class="text-lg font-black text-white leading-tight" style="text-shadow:2px 2px 0 #21242e, -1px -1px 0 #21242e, 1px -1px 0 #21242e, -1px 1px 0 #21242e;">นักศึกษา TBS</h3>
+        <p id="cardTrack" class="text-[11px] font-bold text-[#21242e]">เอก MK</p>
+        <p id="cardComboTag" class="text-[10px] font-bold bg-white text-[#3d4f97] px-2 py-0.5 rounded-full border border-[#3d4f97]">สายปักธงเอกเดียว</p>
       </div>
-      <div class="bg-white/10 rounded-2xl p-4 space-y-2.5">
+
+      <!-- Stats Inset Panel -->
+      <div class="bg-[#dedede] p-2.5 space-y-1.5" style="border-top:2px solid #5a5f8c; border-left:2px solid #5a5f8c; border-right:2px solid #ffffff; border-bottom:2px solid #ffffff; border-radius:4px;">
         <div class="flex justify-between items-end">
-          <div><p class="text-[11px] text-slate-400">ความคืบหน้าสะสม</p><p id="cardPercent" class="num text-3xl font-extrabold text-wise-lime">0%</p></div>
-          <div class="text-right"><p class="text-[11px] text-slate-400">คาดว่าจะเรียนจบ</p><p id="cardGrad" class="text-sm font-bold text-white">4 ปี</p></div>
+          <div>
+            <p class="text-[10px] font-bold text-[#3d4f97] uppercase tracking-wider">PROGRESS</p>
+            <p id="cardPercent" class="num text-2xl font-black text-[#21242e] leading-none">0%</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[10px] font-bold text-[#3d4f97] uppercase tracking-wider">FORECAST</p>
+            <p id="cardGrad" class="text-xs font-black text-[#e60012]">4 ปี</p>
+          </div>
         </div>
-        <div class="w-full bg-white/15 h-2 rounded-full overflow-hidden"><div id="cardBar" class="bg-wise-lime h-2 rounded-full" style="width:0%"></div></div>
+        <div class="w-full bg-[#21242e] h-2.5 p-0.5" style="border-radius:2px;">
+          <div id="cardBar" class="bg-[#f68d1f] h-full transition-all" style="width:0%"></div>
+        </div>
       </div>
-      <div class="text-[11px] text-slate-400 flex justify-between pt-2.5 border-t border-white/10">
-        <span id="cardCredits">0 / 135 หน่วยกิต</span><span>#TBSStudyPlanner #TU</span>
+
+      <!-- Footer Carbon Slab -->
+      <div class="bg-[#21242e] text-[#9fbee7] px-2.5 py-1.5 text-[10px] font-bold flex justify-between items-center">
+        <span id="cardCredits">0 / 135 นก.</span>
+        <span class="text-[#e48600]">#TBSStudyPlanner</span>
       </div>
     </div>
+
+    <!-- ปุ่มควบคุมสไตล์ Notion (8px rounded) -->
     <div class="flex gap-2">
-      <button onclick="downloadSummaryCard()" class="flex-1 h-10 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-full">⬇️ บันทึกรูป IG Story</button>
-      <button onclick="closeSummaryCard()" class="px-4 h-10 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-full">ปิด</button>
+      <button onclick="openSummaryCard(true)" class="px-3 h-9 bg-[#f6f5f4] hover:bg-[#e5e3df] text-[#1a1a1a] border border-[#c8c4be] text-xs font-medium rounded-lg" title="สุ่มตัวละครใหม่">🎲</button>
+      <button onclick="downloadSummaryCard()" class="flex-1 h-9 bg-[#5645d4] hover:bg-[#4534b3] text-white text-xs font-medium rounded-lg">⬇️ บันทึกรูป IG Story</button>
+      <button onclick="closeSummaryCard()" class="px-3 h-9 bg-transparent hover:bg-[#f6f5f4] text-[#37352f] border border-[#c8c4be] text-xs font-medium rounded-lg">ปิด</button>
     </div>
+  </div>
+</div>
+
+<!-- Notion-Style Term Picker Modal (กดวิชา -> จิ้มเทอม 2 คลิกจบ) -->
+<div id="termPickerModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target===this)closeTermPicker()">
+  <div class="bg-white rounded-xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl border border-[#e5e3df]">
+    <div class="flex justify-between items-start gap-2">
+      <div>
+        <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-[#e6e0f5] text-[#391c57] mb-1">เลือกเทอมที่จะลงเรียน</span>
+        <h3 id="tpCourseTitle" class="font-semibold text-base text-[#1a1a1a] leading-snug">MK311</h3>
+        <p id="tpCourseSub" class="text-xs text-[#787671] mt-0.5"></p>
+      </div>
+      <button onclick="closeTermPicker()" class="text-[#787671] hover:text-[#1a1a1a] text-lg leading-none">✕</button>
+    </div>
+    <div id="tpTermGrid" class="grid grid-cols-2 gap-2"></div>
+    <button onclick="closeTermPicker()" class="w-full py-2 text-xs font-medium text-[#37352f] border border-[#c8c4be] hover:bg-[#f6f5f4] rounded-lg">ยกเลิก</button>
   </div>
 </div>
 
@@ -2530,6 +2570,205 @@
     };
   }
 })();
+</script>
+<script>
+// === 1. Notion-Style Accordion Pool + 2-Click Term Picker ===
+let plannerOpenCats = { Major_Core: true };
+let activePickerCode = '';
+
+function togglePlannerCat(catKey) {
+  plannerOpenCats[catKey] = !plannerOpenCats[catKey];
+  renderPlanner();
+}
+
+function openTermPicker(code) {
+  activePickerCode = code;
+  const c = getAllCourses().find(x => x.Course_Code === code) || { Course_Code: code, Course_Name_TH: '' };
+  document.getElementById('tpCourseTitle').innerText = `${c.Course_Code} (${c.Credits || 3} นก.)`;
+  document.getElementById('tpCourseSub').innerText = c.Course_Name_TH || '';
+
+  const plan = state.plans[state.activePlan] || {};
+  const visibleSems = getVisibleSemesters();
+  document.getElementById('tpTermGrid').innerHTML = visibleSems.map(sem => {
+    const codes = plan[sem] || [];
+    const curCr = codes.reduce((sum, cd) => {
+      const obj = getAllCourses().find(x => x.Course_Code === cd);
+      return sum + Number(obj ? obj.Credits : 3);
+    }, 0);
+    const maxCr = sem.endsWith('S') ? 9 : 22;
+    const isFull = curCr + Number(c.Credits || 3) > maxCr;
+    return `
+      <button onclick="pickTermForCourse('${sem}')" class="p-2.5 text-left rounded-lg border transition ${isFull ? 'border-[#e03131]/40 bg-[#fde0ec]/40 text-[#37352f]' : 'border-[#e5e3df] bg-[#f6f5f4] hover:border-[#5645d4] hover:bg-[#e6e0f5]/40 text-[#1a1a1a]'}">
+        <div class="text-xs font-semibold">${SEM_LABELS[sem]}</div>
+        <div class="num text-[11px] ${isFull ? 'text-[#e03131] font-semibold' : 'text-[#787671]'}">${curCr} / ${maxCr} นก.</div>
+      </button>`;
+  }).join('');
+  document.getElementById('termPickerModal').classList.remove('hidden');
+}
+
+function closeTermPicker() {
+  document.getElementById('termPickerModal').classList.add('hidden');
+  activePickerCode = '';
+}
+
+function pickTermForCourse(sem) {
+  if (!activePickerCode) return;
+  assignCourseToTerm(activePickerCode, '', sem);
+  toast(`เพิ่ม ${activePickerCode} ลง ${SEM_LABELS[sem]} แล้ว`, 'success');
+  closeTermPicker();
+}
+
+// อัปเกรด renderPlanner ให้แยกหมวดพับได้สไตล์ Notion
+const _baseRenderPlanner = window.renderPlanner;
+window.renderPlanner = function () {
+  // กัน Error กรณีลบ select เก่าออกแล้ว
+  if (!document.getElementById('poolCategoryFilter')) {
+    const dummy = document.createElement('input');
+    dummy.id = 'poolCategoryFilter'; dummy.value = 'ALL'; dummy.type = 'hidden';
+    document.body.appendChild(dummy);
+  }
+  _baseRenderPlanner();
+
+  const plan = state.plans[state.activePlan] || {};
+  const plannedSet = new Set();
+  Object.values(plan).forEach(arr => (arr || []).forEach(c => plannedSet.add(c)));
+  const q = (document.getElementById('poolSearchInput')?.value || '').trim().toLowerCase();
+
+  const unplanned = getFilteredCourses().filter(c =>
+    !isCoursePassed(c.Course_Code) && !plannedSet.has(c.Course_Code) &&
+    (!q || String(c.Course_Code).toLowerCase().includes(q) || String(c.Course_Name_TH).toLowerCase().includes(q))
+  );
+
+  const catGroups = [
+    { key: 'Major_Core', label: 'วิชาเอกบังคับ', tint: 'bg-[#ffe8d4] text-[#793400]' },
+    { key: 'Core', label: 'วิชาแกนร่วม', tint: 'bg-[#d9f3e1] text-[#1aae39]' },
+    { key: 'Minor', label: state.minor !== 'NONE' ? `วิชาโท (${state.minor})` : 'วิชาโท / เลือก', tint: 'bg-[#e6e0f5] text-[#391c57]' },
+    { key: 'Major_Elec', label: 'วิชาเอกเลือก', tint: 'bg-[#fef7d6] text-[#523410]' },
+    { key: 'GenEd', label: 'วิชาศึกษาทั่วไป', tint: 'bg-[#dcecfa] text-[#005bab]' },
+    { key: 'Faculty_Elec', label: 'วิชากลางคณะ / นอกคณะ', tint: 'bg-[#f0eeec] text-[#37352f]' }
+  ];
+
+  const grouped = {};
+  catGroups.forEach(g => grouped[g.key] = []);
+  unplanned.forEach(c => {
+    const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+    if (state.minor !== 'NONE' && owner === state.minor && owner !== state.major) grouped.Minor.push(c);
+    else if (grouped[c.Category]) grouped[c.Category].push(c);
+    else grouped.Faculty_Elec.push(c);
+  });
+
+  const html = catGroups.filter(g => grouped[g.key].length > 0).map(g => {
+    const arr = grouped[g.key];
+    const isOpen = q.length > 0 || !!plannerOpenCats[g.key];
+    return `
+      <div class="rounded-lg border border-[#e5e3df] bg-white overflow-hidden">
+        <button onclick="togglePlannerCat('${g.key}')" class="w-full px-3 py-2 flex items-center justify-between gap-2 bg-[#fafaf9] hover:bg-[#f6f5f4] transition">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-[10px] text-[#787671]">${isOpen ? '▼' : '▶'}</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold truncate ${g.tint}">${g.label}</span>
+          </div>
+          <span class="text-[11px] font-medium text-[#787671] shrink-0">${arr.length} วิชา</span>
+        </button>
+        <div class="${isOpen ? 'p-2 space-y-1.5 border-t border-[#ede9e4]' : 'hidden'}">
+          ${arr.map(c => {
+            const prereqs = String(c.Prerequisites || '').split(';').map(s => s.trim()).filter(Boolean);
+            const missing = prereqs.filter(p => !isCoursePassed(p));
+            return `
+              <div draggable="true" ondragstart="dragStart(event, '${c.Course_Code}', '')" class="course-card p-2 rounded-lg border border-[#e5e3df] bg-white hover:border-[#c8c4be] flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1">
+                    <span class="font-semibold text-xs text-[#1a1a1a]">${c.Course_Code}</span>
+                    <span class="text-[10px] text-[#787671]">(${c.Credits})</span>
+                    ${missing.length ? `<span class="text-[10px] px-1.5 rounded bg-[#f0eeec] text-[#5d5b54]" title="ต้องผ่าน: ${missing.join(', ')}">🔒</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-[#5d5b54] truncate">${c.Course_Name_TH}</p>
+                </div>
+                <button onclick="openTermPicker('${c.Course_Code}')" class="shrink-0 px-2.5 py-1 bg-[#5645d4] hover:bg-[#4534b3] text-white text-[11px] font-medium rounded-md">+ ลงเทอม</button>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('unplannedPool').innerHTML = html || '<p class="text-xs text-[#787671] text-center py-6">ไม่มีวิชาคงเหลือ 🎉</p>';
+};
+
+// === 2. Nintendo 2001 Pixel Art + 3-Axis Personality Engine ===
+const NINTENDO_AVATARS = {
+  double:   `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="3" y="1" width="2" height="2" fill="#ecab37"/><rect x="7" y="0" width="2" height="3" fill="#ecab37"/><rect x="11" y="1" width="2" height="2" fill="#ecab37"/><rect x="3" y="2" width="10" height="2" fill="#e48600"/><rect x="3" y="4" width="10" height="7" fill="#ffd7b5"/><rect x="4" y="6" width="3" height="2" fill="#21242e"/><rect x="9" y="6" width="3" height="2" fill="#21242e"/><rect x="7" y="6" width="2" height="1" fill="#21242e"/><rect x="3" y="11" width="10" height="5" fill="#e60012"/><rect x="6" y="11" width="4" height="5" fill="#ffffff"/><rect x="7" y="11" width="2" height="4" fill="#ecab37"/></svg>`,
+  speed:    `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="3" y="2" width="10" height="3" fill="#e60012"/><rect x="2" y="4" width="12" height="1" fill="#a7282b"/><rect x="13" y="4" width="2" height="2" fill="#f68d1f"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#21242e"/><rect x="10" y="7" width="1" height="2" fill="#21242e"/><rect x="3" y="11" width="10" height="5" fill="#3d4f97"/><rect x="6" y="12" width="4" height="2" fill="#f68d1f"/><rect x="1" y="1" width="2" height="2" fill="#ecab37"/></svg>`,
+  chill:    `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="4" y="2" width="8" height="3" fill="#206479"/><rect x="2" y="4" width="12" height="1" fill="#9fbee7"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#21242e"/><rect x="10" y="7" width="1" height="2" fill="#21242e"/><rect x="3" y="11" width="8" height="5" fill="#ecab37"/><rect x="12" y="11" width="3" height="4" fill="#ffffff"/><rect x="13" y="12" width="1" height="2" fill="#e48600"/></svg>`,
+  numbers:  `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="4" y="2" width="8" height="3" fill="#21242e"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="4" y="6" width="3" height="3" fill="#3d4f97"/><rect x="9" y="6" width="3" height="3" fill="#3d4f97"/><rect x="5" y="7" width="1" height="1" fill="#ffffff"/><rect x="10" y="7" width="1" height="1" fill="#ffffff"/><rect x="7" y="7" width="2" height="1" fill="#21242e"/><rect x="3" y="11" width="10" height="5" fill="#3d4f97"/><rect x="7" y="11" width="2" height="5" fill="#e60012"/></svg>`,
+  creative: `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="3" y="2" width="10" height="3" fill="#e60012"/><rect x="6" y="1" width="3" height="1" fill="#e60012"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#21242e"/><rect x="10" y="7" width="1" height="2" fill="#21242e"/><rect x="4" y="9" width="1" height="1" fill="#f68d1f"/><rect x="11" y="9" width="1" height="1" fill="#f68d1f"/><rect x="3" y="11" width="10" height="5" fill="#f68d1f"/><rect x="6" y="11" width="4" height="2" fill="#ffffff"/></svg>`,
+  tech:     `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="4" y="1" width="8" height="1" fill="#3d4f97"/><rect x="2" y="4" width="2" height="5" fill="#9fbee7"/><rect x="12" y="4" width="2" height="5" fill="#9fbee7"/><rect x="4" y="2" width="8" height="3" fill="#21242e"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#21242e"/><rect x="10" y="7" width="1" height="2" fill="#21242e"/><rect x="3" y="11" width="10" height="5" fill="#206479"/><rect x="5" y="12" width="6" height="4" fill="#dedede"/><rect x="7" y="13" width="2" height="1" fill="#f68d1f"/></svg>`,
+  global:   `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="3" y="2" width="10" height="3" fill="#60619c"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="4" y="6" width="3" height="2" fill="#21242e"/><rect x="9" y="6" width="3" height="2" fill="#21242e"/><rect x="7" y="6" width="2" height="1" fill="#ecab37"/><rect x="3" y="11" width="10" height="5" fill="#21242e"/><rect x="6" y="11" width="4" height="5" fill="#9fbee7"/></svg>`,
+  wizard:   `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="7" y="0" width="2" height="1" fill="#3d4f97"/><rect x="5" y="1" width="6" height="3" fill="#3d4f97"/><rect x="2" y="4" width="12" height="1" fill="#ecab37"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#21242e"/><rect x="10" y="7" width="1" height="2" fill="#21242e"/><rect x="3" y="11" width="10" height="5" fill="#60619c"/><rect x="7" y="11" width="2" height="5" fill="#ecab37"/><rect x="1" y="2" width="1" height="1" fill="#ecab37"/><rect x="14" y="7" width="1" height="1" fill="#f68d1f"/></svg>`
+};
+
+function getComboTag(major, minor, mode) {
+  if (mode === 'DOUBLE') return `สายโหดควบสองมงกุฎ (${major}+${minor})`;
+  if (minor === 'NONE') return 'สายปักธงเอกเดียวไม่วอกแวก';
+  const pair = `${major}_${minor}`;
+  const map = {
+    MK_FN: 'ขายเก่งแถมงบไม่บาน', FN_MK: 'ปั้นพอร์ตเป็น ปั้นแบรนด์ได้',
+    AC_IS: 'งบไม่เพี้ยน ระบบไม่พัง', MK_IS: 'สายมาร์เก็ตติ้งยุคดาต้า',
+    FN_AC: 'เทพตัวเลขครบวงจร', MK_HR: 'เข้าใจทั้งลูกค้าและคนในทีม'
+  };
+  return map[pair] || `คอมโบครบเครื่อง ${major} × ${minor}`;
+}
+
+window.openSummaryCard = function (forceReroll = false) {
+  const pctStr = document.getElementById('percentBadge').innerText;
+  const pct = parseInt(pctStr, 10) || 0;
+  const targetY = Number(state.targetGradYears || 4);
+
+  // แกน 1: ยศตาม % ความคืบหน้า
+  let rankText = 'LV.1 มือใหม่หัดลง';
+  if (pct >= 100) rankText = 'MAX ว่าที่บัณฑิต 🎓';
+  else if (pct >= 76) rankText = 'LV.4 โค้งสุดท้าย';
+  else if (pct >= 51) rankText = 'LV.3 เกินครึ่งทาง';
+  else if (pct >= 26) rankText = 'LV.2 กำลังเครื่องร้อน';
+
+  // แกน 2: ตัวละครตามสปีดปีจบ + สายวิชาเอก (+ โอกาสสุ่มตัวลับ)
+  let pKey = 'creative', persona = 'สายปั้นไอเดีย', heroBg = '#acace7';
+  const allKeys = Object.keys(NINTENDO_AVATARS);
+
+  if (forceReroll) {
+    pKey = allKeys[Math.floor(Math.random() * allKeys.length)];
+    const labels = { double:'สายโหดเอกคู่ 👑', speed:'สายสปีดรัน 3.5 ปี ⚡', chill:'สายชิลเน้นคุณภาพ ☕', numbers:'สายเป๊ะเทพตัวเลข 🧮', creative:'สายครีเอทีฟแบกพรีเซนต์ 🎨', tech:'สายเทคแบกหลังบ้าน 💻', global:'สายโกลบอลมองการณ์ไกล ✈️', wizard:'สายมูเกรด A ✨' };
+    persona = labels[pKey];
+    heroBg = pKey === 'speed' ? '#a7282b' : pKey === 'tech' ? '#206479' : '#acace7';
+  } else if (state.studyMode === 'DOUBLE') {
+    pKey = 'double'; persona = 'สายโหดเอกคู่ 👑'; heroBg = '#a7282b';
+  } else if (targetY <= 3.5) {
+    pKey = 'speed'; persona = 'สายสปีดรัน 3.5 ปี ⚡'; heroBg = '#a7282b';
+  } else if (targetY >= 4.5) {
+    pKey = 'chill'; persona = 'สายชิลเน้นคุณภาพ ☕'; heroBg = '#c0d5e6';
+  } else if (Math.random() < 0.15) {
+    pKey = 'wizard'; persona = 'สายมูเกรด A (ตัวลับ!) ✨'; heroBg = '#acace7';
+  } else if (['AC', 'FN'].includes(state.major)) {
+    pKey = 'numbers'; persona = 'สายเป๊ะเทพตัวเลข 🧮'; heroBg = '#9fbee7';
+  } else if (['IS', 'OM'].includes(state.major)) {
+    pKey = 'tech'; persona = 'สายเทคแบกหลังบ้าน 💻'; heroBg = '#206479';
+  } else if (['IB', 'LO', 'IT', 'RB'].includes(state.major)) {
+    pKey = 'global'; persona = 'สายโกลบอลมองการณ์ไกล ✈️'; heroBg = '#c0d5e6';
+  } else {
+    pKey = 'creative'; persona = 'สายครีเอทีฟแบกพรีเซนต์ 🎨'; heroBg = '#acace7';
+  }
+
+  document.getElementById('cardHeroPlate').style.backgroundColor = heroBg;
+  document.getElementById('cardRankBadge').innerText = rankText;
+  document.getElementById('cardPixelAvatar').innerHTML = NINTENDO_AVATARS[pKey];
+  document.getElementById('cardPersona').innerText = persona;
+  document.getElementById('cardUserName').innerText = state.auth.loggedIn ? state.auth.username : 'นักศึกษา TBS';
+  document.getElementById('cardTrack').innerText = `เอก ${state.major}` + (state.minor !== 'NONE' ? ` • โท ${state.minor}` : '');
+  document.getElementById('cardComboTag').innerText = getComboTag(state.major, state.minor, state.studyMode);
+  document.getElementById('cardPercent').innerText = pctStr;
+  document.getElementById('cardBar').style.width = pctStr;
+  document.getElementById('cardGrad').innerText = document.getElementById('gradForecastText').innerText;
+  document.getElementById('cardCredits').innerText = document.getElementById('creditText').innerText.split(' (')[0];
+  document.getElementById('summaryModal').classList.remove('hidden');
+};
 </script>
 </body>
 </html>
