@@ -3817,5 +3817,63 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   };
 })();
 </script>
+<script>
+(function () {
+  // === 1. Tab 2: ลดความสูงกล่องวิชาบนมือถือ (ให้เห็นตารางเทอมด้านล่างพร้อมกัน) ===
+  function adjustMobilePlannerPool() {
+    const poolBox = document.getElementById('unplannedPool')?.closest('.max-h-\\[80vh\\]');
+    if (poolBox && !poolBox.dataset.mobileSized) {
+      poolBox.dataset.mobileSized = '1';
+      poolBox.classList.remove('max-h-[80vh]');
+      poolBox.classList.add('max-h-[42vh]', 'lg:max-h-[80vh]');
+    }
+  }
+
+  // === 2. Tab 2: Auto-scroll ลงไปที่ตารางเทอมทันทีหลังกด "ใช้แผนแนะนำ (1 คลิก)" ===
+  if (typeof window.applyRecommendedPlan === 'function') {
+    const _prevRecPlan = window.applyRecommendedPlan;
+    window.applyRecommendedPlan = function () {
+      const res = _prevRecPlan.apply(this, arguments);
+      setTimeout(() => {
+        const grid = document.getElementById('semestersGrid');
+        if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+      return res;
+    };
+  }
+
+  // === 3. Tab 3: เพิ่มปุ่มลัดไปหน้าวางแผน 4 ปี (เมื่อเทอมว่าง) + ป้ายปัดซ้าย-ขวาบนมือถือ ===
+  if (typeof window.renderTimetable === 'function') {
+    const _prevRenderTT = window.renderTimetable;
+    window.renderTimetable = function () {
+      _prevRenderTT.apply(this, arguments);
+
+      // ปุ่มลัดเมื่อยังไม่ได้วางแผนวิชาในเทอมนี้
+      const chips = document.getElementById('plannedQueueChips');
+      if (chips && chips.textContent.includes('ยังไม่ได้วางแผนวิชา') && !chips.querySelector('button')) {
+        chips.innerHTML += `
+          <button type="button" onclick="switchTab('planner')"
+            class="ml-1 px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold transition">
+            ไปวางแผน 4 ปี →
+          </button>`;
+      }
+
+      // ป้ายบอกให้ปัดซ้าย-ขวาได้ เฉพาะบนจอมือถือ
+      const ttEl = document.getElementById('visualTimetable');
+      if (ttEl && !document.getElementById('ttMobileSwipeHint')) {
+        const hint = document.createElement('p');
+        hint.id = 'ttMobileSwipeHint';
+        hint.className = 'md:hidden text-[11px] text-slate-400 mb-2 flex items-center justify-between';
+        hint.innerHTML = '<span>← ปัดซ้าย-ขวาเพื่อดูตารางเวลาเต็ม →</span>';
+        ttEl.insertAdjacentElement('beforebegin', hint);
+      }
+    };
+  }
+
+  window.addEventListener('load', () => {
+    adjustMobilePlannerPool();
+  });
+})();
+</script>
 </body>
 </html>
