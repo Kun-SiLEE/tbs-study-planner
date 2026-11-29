@@ -3093,5 +3093,354 @@ window.renderChecklist = function () {
   }).join('');
 };
 </script>
+<script>
+// === 1. กฎวิชาโท (Minor Rules) & กฎวิชาเอกเลือก (Major Elec Rules) ===
+const MINOR_RULES = {
+  AC: { mode: 'FIXED_POOL', reqCodes: ['AC311','AC312','AC313','AC314','AC315'], elecCodes: [], reqCr: 15, elecCr: 0, reqLabel: 'โทบังคับ (5 วิชา)', elecLabel: '' },
+  FN: { mode: 'FIXED',      reqCodes: ['FN211','FN311','FN312'], reqCr: 9, elecCr: 6, reqLabel: 'โทบังคับ', elecLabel: 'โทเลือก (รหัส FN)' },
+  MK: { mode: 'FIXED',      reqCodes: ['MK211','MK312'],         reqCr: 6, elecCr: 9, reqLabel: 'โทบังคับ', elecLabel: 'โทเลือก (รหัส MK)' },
+  HR: { mode: 'FIXED',      reqCodes: ['HR211','HR311','HR312'], reqCr: 9, elecCr: 6, reqLabel: 'โทบังคับ', elecLabel: 'โทเลือก (รหัส HR)' },
+  ER: { mode: 'FIXED',      reqCodes: ['ER211','ER311','ER312'], reqCr: 9, elecCr: 6, reqLabel: 'โทบังคับ', elecLabel: 'โทเลือก (รหัส ER)' },
+  OM: { mode: 'FIXED',      reqCodes: ['OM311','OM313','OM315'], reqCr: 9, elecCr: 6, reqLabel: 'โทบังคับ', elecLabel: 'โทเลือก (รหัส OM)' },
+  IS: { mode: 'POOL_CORE',  reqCodes: [],                        reqCr: 9, elecCr: 6, reqLabel: 'เอกบังคับ IS (เลือก 3 ตัว)', elecLabel: 'เลือกเพิ่ม (IS อะไรก็ได้)' },
+  RB: { mode: 'FIXED_POOL', reqCodes: ['RB211','RB212','RB311','RB313'], elecCodes: ['RB312','RB414'], reqCr: 12, elecCr: 3, reqLabel: 'โทบังคับ (4 วิชา)', elecLabel: 'โทเลือก (เลือก 1 จาก 2 วิชา)' }
+};
+
+const MAJOR_ELEC_RULES = {
+  AC: {
+    groups: [
+      { id: 'AC_SEL', label: 'บังคับเลือก 1 วิชาจากกลุ่มนี้', targetCr: 3, badge: 'เลือก 1 ตัว',
+        codes: ['AC421','AC431','AC441','AC442','AC451','AC461'] }
+    ]
+  },
+  FN: {
+    groups: [
+      { id: 'FN_IN', label: 'เลือกในสาขาการเงิน', targetCr: 15, badge: 'ในสาขา FN',
+        codes: ['FN281','FN351','FN399','FN421','FN422','FN423','FN424','FN451','FN452','FN453','FN454','FN455','FN456','FN461','FN471','FN472','FN491','FN492','FN493','FN499'] },
+      { id: 'FN_OUT', label: 'วิชาเอกเลือกนอกสาขาการเงิน', targetCr: 3, badge: 'นอกสาขา FN',
+        codes: ['IT211','IT361','IB211','IB321','RB211','RB312','RB313','RB414','RB415','AC311','AC312','AC317','AC411','AC412','OM311','OM313','OM315','OM414','OM422','HR315','IS319','EC311','EC312','EC320','EC325','EC415','ST246','ST247','ST346','ST347','ST349','ST447'] }
+    ]
+  }
+};
+
+function isCrossMajorElec(c, major) {
+  if (!c) return false;
+  const code = String(c.Course_Code || '').toUpperCase();
+  const m = String(major || '').toUpperCase();
+  if (MAJOR_ELEC_RULES[m] && MAJOR_ELEC_RULES[m].groups.some(g => g.codes.includes(code))) return true;
+  if (!c.Elec_For_Majors) return false;
+  return String(c.Elec_For_Majors).toUpperCase().split(/[,;]/).map(s => s.trim()).includes(m);
+}
+
+// === 2. อัปเกรดการคัดกรอง & การนับหน่วยกิต (รองรับเอก-โทซ้ำ + โทนอกคณะทุกเอก) ===
+window.getFilteredCourses = function () {
+  return getAllCourses().filter(c => {
+    const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+    return owner === 'ALL'
+      || owner === state.major
+      || isCrossMajorElec(c, state.major)
+      || (state.minor !== 'NONE' && owner === state.minor);
+  });
+};
+
+window.classifyBucket = function (c) {
+  const owner = String(c.Track_Owner || '').toUpperCase();
+  if (c.Category === 'GenEd') return 'GenEd';
+  if (c.Category === 'Core') return 'Core';
+  if (owner === state.major || isCrossMajorElec(c, state.major)) {
+    const isElec = c.Category === 'Major_Elec' || isCrossMajorElec(c, state.major);
+    if (isElec && NO_MAJOR_ELEC_MAJORS.includes(state.major)) return 'MinorElec';
+    return 'Major';
+  }
+  return 'MinorElec';
+};
+
+// ปรับกล่องวิชาเสริมหมวดโทให้ใช้ได้ทุกเอก (สำหรับโทนอกคณะ / เติมหน่วยกิตที่เหลือ)
+const _origRenderExtraBoxes = window.renderExtraBoxes;
+window.renderExtraBoxes = function () {
+  _origRenderExtraBoxes();
+  const box = document.getElementById('mkMinorExtraBox');
+  if (box) {
+    box.classList.remove('hidden');
+    const h3 = box.querySelector('h3');
+    const p = box.querySelector('p');
+    if (h3) h3.innerText = 'วิชาโทนอกคณะ / วิชาเลือกเติมหมวดโทให้ครบ (18 นก.)';
+    if (p) p.innerText = 'หากลงวิชาโทนอกคณะ หรือลงวิชาโทในคณะแล้วยังเหลือหน่วยกิตไม่ครบเกณฑ์ ให้กรอกวิชาเพิ่มเติมที่นี่ (ห้ามนับวิชาที่นับในหมวดเอกไปแล้วซ้ำ)';
+    const tot = (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    const badge = document.getElementById('mkMinorExtraBadge');
+    if (badge) badge.innerText = `เพิ่มแล้ว ${tot} นก.`;
+  }
+  // อัปเดตข้อความเมื่อเลือกเอก-โทซ้ำกัน
+  const warn = document.getElementById('doubleCountWarning');
+  if (warn) {
+    warn.innerHTML = `${ico('alert')} เลือกเอก–โทสาขาเดียวกันได้ (ห้ามนับวิชาเดิมซ้ำ 2 หมวด) — หน่วยกิตที่เรียนเกินเกณฑ์เอก 36 นก. จะถูกปัดไปนับรวมในหมวดโท/เลือกให้อัตโนมัติ`;
+  }
+};
+
+// อัปเกรด Dashboard ให้ปัดหน่วยกิตเอกที่เกิน 36 นก. ไปหมวดโท (กรณีเอก-โทซ้ำหรือโทเสรี) และนับวิชาเสริมหมวดโททุกเอก
+window.updateDashboard = function () {
+  const targetCredits = getTargetCredits();
+  let earned = 0, passedCount = 0;
+  const catEarned = { GenEd: 0, Core: 0, Major: 0, MinorElec: 0, Free: 0 };
+  const catPlanned = { GenEd: 0, Core: 0, Major: 0, MinorElec: 0, Free: 0 };
+
+  const allC = getAllCourses();
+  allC.forEach(c => {
+    if (isCoursePassed(c.Course_Code)) {
+      const cr = Number(c.Credits || 3);
+      earned += cr; passedCount++;
+      catEarned[classifyBucket(c)] += cr;
+    }
+  });
+
+  const genEdEx = (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+  const minorEx = (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+  const freeCr = (state.freeElectives || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+
+  catEarned.GenEd += genEdEx;
+  catEarned.MinorElec += minorEx;
+  catEarned.Free += freeCr;
+  earned += (genEdEx + minorEx + freeCr);
+  passedCount += (state.genEdExtra.length + state.mkMinorExtra.length + state.freeElectives.length);
+
+  // ปัดหน่วยกิตส่วนเกินของหมวดเอก (>36 นก.) ไปนับรวมในหมวดโท/เลือก (กรณีเอก-โทซ้ำ หรือโทเสรี)
+  if ((state.minor === state.major || state.minor === 'NONE') && catEarned.Major > 36) {
+    const overflow = catEarned.Major - 36;
+    catEarned.Major = 36;
+    catEarned.MinorElec += overflow;
+  }
+
+  const activePlanObj = state.plans[state.activePlan] || {};
+  let plannedTotal = 0;
+  Object.values(activePlanObj).forEach(arr => (arr || []).forEach(code => {
+    if (isCoursePassed(code)) return;
+    const c = allC.find(x => x.Course_Code === code);
+    const cr = Number(c ? c.Credits : 3);
+    plannedTotal += cr;
+    catPlanned[c ? classifyBucket(c) : 'Free'] += cr;
+  }));
+
+  const pct = Math.min(100, Math.round((earned / targetCredits) * 100));
+  const ghostPct = Math.min(100, Math.round(((earned + plannedTotal) / targetCredits) * 100));
+  const remCr = Math.max(0, targetCredits - earned);
+
+  document.getElementById('creditText').innerText = `เก็บไปแล้ว ${earned} / ${targetCredits} หน่วยกิต (เหลือ ${remCr} นก.)`;
+  document.getElementById('plannedCreditLegend').innerText = plannedTotal;
+  document.getElementById('legendPlanNum').innerText = state.activePlan;
+  document.getElementById('percentBadge').innerText = `${pct}%`;
+  document.getElementById('progressBar').style.width = `${pct}%`;
+  document.getElementById('ghostProgressBar').style.width = `${ghostPct}%`;
+  document.getElementById('courseCountSummary').innerText = `ผ่านแล้ว ${passedCount} วิชา • เหลืออีกประมาณ ${Math.ceil(remCr / 3)} วิชา`;
+
+  const minorBarLabel = state.minor === 'NONE' ? 'วิชาเลือก' : (state.studyMode === 'DOUBLE' ? `เอก 2 (${state.minor})` : `โท ${state.minor}`);
+  const cats = [
+    { label:'ศึกษาทั่วไป', cur:catEarned.GenEd, plan:catPlanned.GenEd, max:30, bar:'bg-blue-600', ghost:'bg-blue-200' },
+    { label:'แกนร่วม', cur:catEarned.Core, plan:catPlanned.Core, max:45, bar:'bg-emerald-600', ghost:'bg-emerald-200' },
+    { label:`เอก ${state.major}`, cur:catEarned.Major, plan:catPlanned.Major, max:36, bar:'bg-red-600', ghost:'bg-red-200' },
+    { label:minorBarLabel, cur:catEarned.MinorElec, plan:catPlanned.MinorElec, max:18, bar:'bg-purple-600', ghost:'bg-purple-200' },
+    { label:'เลือกเสรี', cur:catEarned.Free, plan:catPlanned.Free, max:6, bar:'bg-amber-500', ghost:'bg-amber-200' }
+  ];
+  document.getElementById('categoryBars').innerHTML = cats.map(ct => {
+    const p = Math.min(100, Math.round((ct.cur / ct.max) * 100));
+    const gp = Math.min(100, Math.round(((ct.cur + ct.plan) / ct.max) * 100));
+    return `
+      <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+        <div class="flex justify-between text-xs font-medium text-slate-700"><span class="truncate">${ct.label}</span><span class="num">${ct.cur}/${ct.max}</span></div>
+        <div class="w-full bg-slate-200 h-1.5 rounded-full mt-1.5 overflow-hidden relative">
+          <div class="${ct.ghost} h-1.5 rounded-full absolute left-0 top-0" style="width:${gp}%"></div>
+          <div class="${ct.bar} h-1.5 rounded-full relative z-10" style="width:${p}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const st = analyzePlan(activePlanObj, earned, targetCredits);
+  const gradYearTH = Number(state.entryYear) + Math.ceil(st.estYears) - 1;
+  document.getElementById('activePlanBadge').innerText = `แผนที่ ${state.activePlan}`;
+  document.getElementById('gradForecastText').innerText = remCr === 0 ? 'ครบหน่วยกิตแล้ว! 🎉' : st.isEmpty ? `คาดว่า ~${st.estYears} ปี (ยังไม่วางแผน)` : `${st.estYears} ปี (ปี ${gradYearTH})`;
+
+  const targetY = Number(state.targetGradYears);
+  const badge = document.getElementById('targetStatusBadge');
+  if (!st.isEmpty && st.shortfall > 0) {
+    badge.className = 'inline-block mt-2.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300';
+    badge.innerText = `วางแผนไม่ครบ (ขาดอีก ${st.shortfall} นก.)`;
+  } else if (st.estYears <= targetY) {
+    badge.className = 'inline-block mt-2.5 px-3 py-1 rounded-full text-xs font-semibold bg-wise-lime/20 text-wise-lime';
+    badge.innerText = `สอดคล้องกับเป้าหมาย ${targetY} ปี`;
+  } else {
+    badge.className = 'inline-block mt-2.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300';
+    badge.innerText = `ช้ากว่าเป้า ${targetY} ปี (แนะนำปรับแผน)`;
+  }
+};
+
+// === 3. อัปเกรดหน้าเช็กวิชา (Tab 1) ===
+function renderSingleCourseCard(c, mustGradeC, badgeText = '') {
+  const status = state.passedCourses[c.Course_Code] || '';
+  const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
+  const revCount = state.reviews.filter(r => r.Course_Code === c.Course_Code).length;
+  return `
+    <div class="p-3 rounded-xl border text-xs transition ${status === 'PASS' ? 'bg-[#d9f3e1]/40 border-emerald-300' : status === 'BELOW_C' ? 'bg-orange-50 border-orange-300' : 'bg-white border-slate-200'}">
+      <div class="flex items-start gap-2.5">
+        <input type="checkbox" ${status === 'PASS' ? 'checked' : ''} onchange="setCourseStatus('${c.Course_Code}', this.checked ? 'PASS' : '')" class="mt-0.5 w-4 h-4 accent-emerald-600 cursor-pointer">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="font-bold text-slate-900">${c.Course_Code}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">${c.Credits} นก.</span>
+              ${badgeText ? `<span class="px-1.5 py-0.5 rounded bg-[#e6e0f5] text-[#391c57] font-semibold text-[10px]">${badgeText}</span>` : ''}
+              ${isBot ? `<span title="มีวิชาอื่นต้องเรียนต่อจากวิชานี้ ห้ามดรอป" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">${ico('flame')} ตัวต่อสำคัญ</span>` : ''}
+            </div>
+            <button onclick="openReviewModal('${c.Course_Code}')" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0" title="อ่าน/เขียนรีวิว">
+              ${ico('msg')} ${revCount || ''}
+            </button>
+          </div>
+          <p class="text-slate-600 line-clamp-2 mt-0.5">${c.Course_Name_TH}</p>
+          ${c.Prerequisites ? `<p class="text-[11px] text-red-600 mt-0.5">ต้องผ่าน: ${c.Prerequisites}</p>` : ''}
+          ${mustGradeC ? `
+            <button onclick="setCourseStatus('${c.Course_Code}', '${status === 'BELOW_C' ? '' : 'BELOW_C'}')"
+              class="mt-1.5 text-[10px] px-2 py-0.5 rounded border ${status === 'BELOW_C' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-500 border-slate-300 hover:bg-orange-50'}">
+              ${status === 'BELOW_C' ? ico('alert') + ' ต่ำกว่า C (รีเกรด)' : 'ติ๊กถ้าต่ำกว่า C'}
+            </button>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+window.renderChecklist = function () {
+  const q = (document.getElementById('searchCourseInput').value || '').toLowerCase();
+  const filtered = state.courses.filter(c => {
+    const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+    const matchTrack = owner === 'ALL'
+      || owner === state.major
+      || isCrossMajorElec(c, state.major)
+      || (state.minor !== 'NONE' && owner === state.minor);
+    return matchTrack && (String(c.Course_Code).toLowerCase().includes(q) || String(c.Course_Name_TH).toLowerCase().includes(q));
+  });
+
+  const groups = { GenEd: [], Core: [], Major_Core: [], Major_Elec: [], Minor: [], Faculty_Elec: [] };
+  filtered.forEach(c => {
+    const owner = String(c.Track_Owner || 'ALL').toUpperCase();
+    const isCross = isCrossMajorElec(c, state.major);
+    const isMinorOwner = (state.minor !== 'NONE' && owner === state.minor && owner !== state.major);
+
+    if (isCross && owner !== state.major) {
+      groups.Major_Elec.push(c);
+      if (isMinorOwner) groups.Minor.push(c); // กันวิชาทับซ้อนเอกเลือก-โทหายจากกล่องโท
+    } else if (isMinorOwner) {
+      groups.Minor.push(c);
+    } else if (groups[c.Category]) {
+      groups[c.Category].push(c);
+    } else {
+      groups.Faculty_Elec.push(c);
+    }
+  });
+
+  document.getElementById('checklistAccordion').innerHTML = Object.entries(groups).filter(([_, arr]) => arr.length > 0).map(([key, arr]) => {
+    const isOpen = q.length > 0 || state.openAccordions[key];
+    const meta = CAT_META[key] || { label: key, tint:'bg-slate-100 text-slate-700', target:0 };
+    const labelText = (key === 'Minor' && state.minor !== 'NONE') ? `วิชาโท (${state.minor})` : meta.label;
+    let earnedInCat = 0;
+    arr.forEach(c => { if (isCoursePassed(c.Course_Code)) earnedInCat += Number(c.Credits || 3); });
+    if (key === 'GenEd') earnedInCat += (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+    if (key === 'Minor') earnedInCat += (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
+
+    const isComplete = meta.target > 0 && earnedInCat >= meta.target && (key !== 'GenEd' || evaluateGenEd().allMet);
+    const mustGradeC = (key === 'Major_Core' || key === 'Minor');
+    const extraNote = (key === 'Major_Elec' && NO_MAJOR_ELEC_MAJORS.includes(state.major)) ? '<span class="text-[11px] text-slate-500 font-normal">(นับเข้าหมวดวิชาเลือก)</span>' : '';
+
+    let innerHtml = '';
+
+    if (key === 'Minor' && MINOR_RULES[state.minor]) {
+      const rule = MINOR_RULES[state.minor];
+      let reqList = [], elecList = [];
+      if (rule.mode === 'FIXED') {
+        reqList = arr.filter(c => rule.reqCodes.includes(c.Course_Code));
+        elecList = arr.filter(c => !rule.reqCodes.includes(c.Course_Code));
+      } else if (rule.mode === 'FIXED_POOL') {
+        reqList = arr.filter(c => rule.reqCodes.includes(c.Course_Code));
+        elecList = arr.filter(c => rule.elecCodes.includes(c.Course_Code));
+      } else if (rule.mode === 'POOL_CORE') {
+        reqList = arr.filter(c => c.Category === 'Major_Core');
+        elecList = arr.filter(c => c.Category !== 'Major_Core');
+      }
+
+      let reqEarned = reqList.reduce((s, c) => s + (isCoursePassed(c.Course_Code) ? Number(c.Credits || 3) : 0), 0);
+      let elecEarned = elecList.reduce((s, c) => s + (isCoursePassed(c.Course_Code) ? Number(c.Credits || 3) : 0), 0);
+      if (rule.mode === 'POOL_CORE' && reqEarned > rule.reqCr) {
+        elecEarned += (reqEarned - rule.reqCr);
+        reqEarned = rule.reqCr;
+      }
+
+      const reqOk = reqEarned >= rule.reqCr, elecOk = elecEarned >= rule.elecCr;
+      innerHtml = `
+        <div class="p-3 space-y-3">
+          <div class="grid grid-cols-1 ${rule.elecCr > 0 ? 'sm:grid-cols-2' : ''} gap-2 text-xs">
+            <div class="px-3 py-2 rounded-lg border flex justify-between items-center ${reqOk ? 'bg-[#d9f3e1]/60 border-emerald-200 text-emerald-900' : 'bg-[#f6f5f4] border-[#e5e3df] text-slate-700'}">
+              <span class="font-semibold">${rule.reqLabel}</span>
+              <span class="num font-bold">${reqEarned} / ${rule.reqCr} นก. ${reqOk ? '✓' : ''}</span>
+            </div>
+            ${rule.elecCr > 0 ? `
+            <div class="px-3 py-2 rounded-lg border flex justify-between items-center ${elecOk ? 'bg-[#d9f3e1]/60 border-emerald-200 text-emerald-900' : 'bg-[#f6f5f4] border-[#e5e3df] text-slate-700'}">
+              <span class="font-semibold">${rule.elecLabel}</span>
+              <span class="num font-bold">${elecEarned} / ${rule.elecCr} นก. ${elecOk ? '✓' : ''}</span>
+            </div>` : ''}
+          </div>
+          ${reqList.length ? `<div><p class="text-xs font-semibold text-[#391c57] mb-2">📌 ${rule.reqLabel}</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${reqList.map(c => renderSingleCourseCard(c, true, 'โทบังคับ')).join('')}</div></div>` : ''}
+          ${elecList.length ? `<div class="pt-2 border-t border-slate-100"><p class="text-xs font-semibold text-slate-600 mb-2">✨ ${rule.elecLabel}</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${elecList.map(c => renderSingleCourseCard(c, true)).join('')}</div></div>` : ''}
+        </div>`;
+
+    } else if (key === 'Major_Elec' && MAJOR_ELEC_RULES[state.major]) {
+      const mRule = MAJOR_ELEC_RULES[state.major];
+      const allRuleCodes = new Set(mRule.groups.flatMap(g => g.codes));
+      const barHtml = mRule.groups.map(g => {
+        const subEarned = arr.filter(c => g.codes.includes(c.Course_Code) && isCoursePassed(c.Course_Code))
+                             .reduce((s, c) => s + Number(c.Credits || 3), 0);
+        const ok = subEarned >= g.targetCr;
+        return `
+          <div class="px-3 py-2 rounded-lg border flex justify-between items-center ${ok ? 'bg-[#d9f3e1]/60 border-emerald-200 text-emerald-900' : 'bg-[#f6f5f4] border-[#e5e3df] text-slate-700'}">
+            <span class="font-semibold">${g.label}</span>
+            <span class="num font-bold">${subEarned} / ${g.targetCr} นก. ${ok ? '✓' : ''}</span>
+          </div>`;
+      }).join('');
+
+      const sectionsHtml = mRule.groups.map((g, idx) => {
+        const subArr = arr.filter(c => g.codes.includes(c.Course_Code));
+        if (!subArr.length) return '';
+        return `
+          <div class="${idx > 0 ? 'pt-2 border-t border-slate-100' : ''}">
+            <p class="text-xs font-semibold text-slate-700 mb-2">${g.label} (เกณฑ์ ${g.targetCr} นก.)</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${subArr.map(c => renderSingleCourseCard(c, false, g.badge)).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      const otherList = arr.filter(c => !allRuleCodes.has(c.Course_Code));
+      const otherHtml = otherList.length ? `<div class="pt-2 border-t border-slate-100"><p class="text-xs font-semibold text-slate-600 mb-2">วิชาเอกเลือกอื่นๆ</p><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${otherList.map(c => renderSingleCourseCard(c, false)).join('')}</div></div>` : '';
+
+      innerHtml = `<div class="p-3 space-y-3"><div class="grid grid-cols-1 ${mRule.groups.length > 1 ? 'sm:grid-cols-2' : ''} gap-2 text-xs">${barHtml}</div>${sectionsHtml}${otherHtml}</div>`;
+
+    } else {
+      innerHtml = `<div class="p-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${arr.map(c => renderSingleCourseCard(c, mustGradeC)).join('')}</div>`;
+    }
+
+    return `
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <button onclick="toggleAccordion('${key}')" class="w-full px-4 py-3 flex flex-wrap justify-between items-center gap-2 bg-slate-50/70 hover:bg-slate-100/70 transition">
+          <div class="flex items-center gap-2 font-semibold text-sm text-slate-800">
+            <span class="text-xs text-slate-400">${isOpen ? '▼' : '▶'}</span>
+            <span class="px-2 py-0.5 rounded-md text-xs font-semibold ${meta.tint}">${labelText}</span>
+            ${extraNote}
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            ${meta.target > 0
+              ? `<span class="num font-semibold px-2.5 py-0.5 rounded-full ${isComplete ? 'bg-[#d9f3e1] text-emerald-800' : 'bg-white border border-slate-200 text-slate-600'}">${earnedInCat} / ${meta.target} นก. ${isComplete ? '✓ ครบ' : ''}</span>`
+              : `<span class="text-slate-500">ผ่านแล้ว ${arr.filter(c => isCoursePassed(c.Course_Code)).length} / ${arr.length} วิชา</span>`}
+          </div>
+        </button>
+        <div class="${isOpen ? '' : 'hidden'}">${innerHtml}</div>
+      </div>`;
+  }).join('');
+};
+</script>
 </body>
 </html>
