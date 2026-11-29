@@ -1671,12 +1671,69 @@
   }
 
   // Pixel Art Characters & Shareable Card
+  const BALANCE_4Y_POOL = [
+    { key: 'b4_cat',    persona: 'สายน่ารักแต่เก็บครบ 🐱' },
+    { key: 'b4_dev',    persona: 'สายแบกงานกลุ่ม 💻' },
+    { key: 'b4_grad',   persona: 'สายเป๊ะจบ 4 ปีชัวร์ 🎓' },
+    { key: 'b4_boba',   persona: 'สายเติมน้ำตาลสู้ชีวิต 🧋' },
+    { key: 'b4_wizard', persona: 'สายมูเกรด A ✨' }
+  ];
+  let lastBalanceIdx = -1;
+
   function getPixelAvatarSVG(type) {
     const baseHead = `<rect x="4" y="3" width="8" height="2" fill="#2b2825"/><rect x="3" y="5" width="10" height="6" fill="#ffd7b5"/><rect x="3" y="4" width="2" height="3" fill="#2b2825"/><rect x="11" y="4" width="2" height="3" fill="#2b2825"/><rect x="5" y="7" width="1" height="2" fill="#1b1917"/><rect x="10" y="7" width="1" height="2" fill="#1b1917"/><rect x="7" y="9" width="2" height="1" fill="#d97757"/>`;
+
+    // 3.5 ปี / เอกคู่ / 4.5 ปี+ (ตัวเดิม)
     if (type === 'speed') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges">${baseHead}<rect x="3" y="5" width="10" height="1" fill="#dc2626"/><rect x="13" y="5" width="2" height="2" fill="#dc2626"/><rect x="4" y="11" width="8" height="4" fill="#9fe870"/><rect x="7" y="12" width="2" height="2" fill="#0e0f0c"/><rect x="1" y="2" width="2" height="2" fill="#ffd11a"/><rect x="2" y="3" width="1" height="2" fill="#ffd11a"/></svg>`;
     if (type === 'double') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="4" y="1" width="1" height="2" fill="#ffd11a"/><rect x="7" y="1" width="2" height="2" fill="#ffd11a"/><rect x="11" y="1" width="1" height="2" fill="#ffd11a"/><rect x="4" y="2" width="8" height="1" fill="#ffd11a"/>${baseHead}<rect x="4" y="7" width="3" height="2" fill="#0e0f0c"/><rect x="9" y="7" width="3" height="2" fill="#0e0f0c"/><rect x="7" y="7" width="2" height="1" fill="#0e0f0c"/><rect x="4" y="11" width="8" height="4" fill="#b91c1c"/><rect x="7" y="11" width="2" height="4" fill="#ffffff"/></svg>`;
     if (type === 'chill') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges">${baseHead}<rect x="4" y="2" width="8" height="3" fill="#38c8ff"/><rect x="3" y="4" width="10" height="1" fill="#0284c7"/><rect x="4" y="11" width="8" height="4" fill="#f5d75e"/><rect x="12" y="11" width="3" height="3" fill="#ffffff"/><rect x="13" y="12" width="1" height="1" fill="#78350f"/></svg>`;
-    return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges">${baseHead}<rect x="4" y="6" width="3" height="3" fill="none" stroke="#3f3b36" stroke-width="0.8"/><rect x="9" y="6" width="3" height="3" fill="none" stroke="#3f3b36" stroke-width="0.8"/><rect x="4" y="11" width="8" height="4" fill="#5e6ad2"/><rect x="7" y="11" width="2" height="2" fill="#e2f6d5"/></svg>`;
+
+    // 5 ตัวละครใหม่สำหรับจบ 4 ปี
+    // 1. ฮู้ดหูแมว
+    if (type === 'b4_cat') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="3" y="1" width="2" height="2" fill="#f472b6"/><rect x="11" y="1" width="2" height="2" fill="#f472b6"/><rect x="4" y="2" width="1" height="1" fill="#fbcfe8"/><rect x="11" y="2" width="1" height="1" fill="#fbcfe8"/><rect x="3" y="2" width="10" height="2" fill="#f472b6"/><rect x="2" y="4" width="2" height="7" fill="#f472b6"/><rect x="12" y="4" width="2" height="7" fill="#f472b6"/><rect x="4" y="4" width="8" height="2" fill="#451a03"/><rect x="4" y="6" width="8" height="5" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#1b1917"/><rect x="10" y="7" width="1" height="2" fill="#1b1917"/><rect x="4" y="9" width="1" height="1" fill="#fb7185"/><rect x="11" y="9" width="1" height="1" fill="#fb7185"/><rect x="7" y="9" width="2" height="1" fill="#d97757"/><rect x="3" y="11" width="10" height="4" fill="#f472b6"/><rect x="6" y="11" width="1" height="3" fill="#ffffff"/><rect x="9" y="11" width="1" height="3" fill="#ffffff"/></svg>`;
+
+    // 2. หูฟัง + แล็ปท็อป
+    if (type === 'b4_dev') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="4" y="1" width="8" height="1" fill="#0284c7"/><rect x="3" y="2" width="1" height="3" fill="#0284c7"/><rect x="12" y="2" width="1" height="3" fill="#0284c7"/><rect x="2" y="5" width="2" height="4" fill="#38bdf8"/><rect x="12" y="5" width="2" height="4" fill="#38bdf8"/><rect x="4" y="2" width="8" height="3" fill="#1e293b"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#0f172a"/><rect x="10" y="7" width="1" height="2" fill="#0f172a"/><rect x="7" y="9" width="2" height="1" fill="#d97757"/><rect x="3" y="11" width="10" height="4" fill="#334155"/><rect x="5" y="12" width="6" height="3" fill="#cbd5e1"/><rect x="7" y="13" width="2" height="1" fill="#9fe870"/></svg>`;
+
+    // 3. หมวกรับปริญญา + สูทเนกไทแดง TBS
+    if (type === 'b4_grad') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="2" y="2" width="12" height="2" fill="#1e293b"/><rect x="4" y="4" width="8" height="1" fill="#0f172a"/><rect x="12" y="3" width="1" height="4" fill="#facc15"/><rect x="13" y="6" width="1" height="2" fill="#eab308"/><rect x="3" y="5" width="10" height="1" fill="#2b2825"/><rect x="3" y="6" width="1" height="2" fill="#2b2825"/><rect x="12" y="6" width="1" height="2" fill="#2b2825"/><rect x="4" y="6" width="8" height="5" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#1b1917"/><rect x="10" y="7" width="1" height="2" fill="#1b1917"/><rect x="7" y="9" width="2" height="1" fill="#d97757"/><rect x="3" y="11" width="10" height="4" fill="#1e3a8a"/><rect x="6" y="11" width="4" height="2" fill="#ffffff"/><rect x="7" y="11" width="2" height="4" fill="#b91c1c"/></svg>`;
+
+    // 4. ผมบ๊อบ + ชานมไข่มุก
+    if (type === 'b4_boba') return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="3" y="2" width="10" height="3" fill="#7c2d12"/><rect x="2" y="4" width="2" height="7" fill="#7c2d12"/><rect x="12" y="4" width="2" height="5" fill="#7c2d12"/><rect x="4" y="4" width="2" height="1" fill="#facc15"/><rect x="4" y="5" width="8" height="6" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#1b1917"/><rect x="10" y="7" width="1" height="2" fill="#1b1917"/><rect x="4" y="9" width="1" height="1" fill="#fca5a5"/><rect x="11" y="9" width="1" height="1" fill="#fca5a5"/><rect x="7" y="9" width="2" height="1" fill="#d97757"/><rect x="3" y="11" width="8" height="4" fill="#34d399"/><rect x="6" y="11" width="2" height="1" fill="#ffffff"/><rect x="13" y="8" width="1" height="2" fill="#1b1917"/><rect x="12" y="10" width="3" height="1" fill="#ffffff"/><rect x="12" y="11" width="3" height="4" fill="#d97706"/><rect x="12" y="14" width="1" height="1" fill="#1b1917"/><rect x="14" y="14" width="1" height="1" fill="#1b1917"/><rect x="13" y="13" width="1" height="1" fill="#1b1917"/></svg>`;
+
+    // 5. สายมูหมวกแม่มด/พ่อมด
+    return `<svg viewBox="0 0 16 16" class="w-full h-full" shape-rendering="crispEdges"><rect x="7" y="0" width="2" height="1" fill="#7c3aed"/><rect x="6" y="1" width="4" height="1" fill="#7c3aed"/><rect x="5" y="2" width="6" height="2" fill="#7c3aed"/><rect x="4" y="4" width="8" height="1" fill="#facc15"/><rect x="2" y="5" width="12" height="1" fill="#6d28d9"/><rect x="3" y="6" width="1" height="2" fill="#2b2825"/><rect x="12" y="6" width="1" height="2" fill="#2b2825"/><rect x="4" y="6" width="8" height="5" fill="#ffd7b5"/><rect x="5" y="7" width="1" height="2" fill="#1b1917"/><rect x="10" y="7" width="1" height="2" fill="#1b1917"/><rect x="7" y="9" width="2" height="1" fill="#d97757"/><rect x="3" y="11" width="10" height="4" fill="#5b21b6"/><rect x="7" y="11" width="2" height="4" fill="#facc15"/><rect x="1" y="2" width="1" height="1" fill="#fde047"/><rect x="14" y="1" width="1" height="1" fill="#9fe870"/><rect x="14" y="8" width="1" height="1" fill="#fde047"/><rect x="1" y="9" width="1" height="1" fill="#9fe870"/></svg>`;
+  }
+
+  function openSummaryCard() {
+    const pct = document.getElementById('percentBadge').innerText;
+    const targetY = Number(state.targetGradYears);
+    let pKey = 'b4_grad', persona = 'สายเป๊ะจบ 4 ปีชัวร์ 🎓';
+
+    if (state.studyMode === 'DOUBLE') {
+      pKey = 'double'; persona = 'สายโหดเอกคู่ 👑';
+    } else if (targetY <= 3.5) {
+      pKey = 'speed'; persona = 'สายสปีดรันจบไว ⚡';
+    } else if (targetY >= 4.5) {
+      pKey = 'chill'; persona = 'สายชิลเน้นคุณภาพ ☕';
+    } else {
+      // สุ่ม 1 ใน 5 ตัวละครสำหรับจบ 4 ปี (ไม่ซ้ำตัวก่อนหน้า)
+      let idx = Math.floor(Math.random() * BALANCE_4Y_POOL.length);
+      if (idx === lastBalanceIdx) idx = (idx + 1) % BALANCE_4Y_POOL.length;
+      lastBalanceIdx = idx;
+      pKey = BALANCE_4Y_POOL[idx].key;
+      persona = BALANCE_4Y_POOL[idx].persona;
+    }
+
+    document.getElementById('cardPixelAvatar').innerHTML = getPixelAvatarSVG(pKey);
+    document.getElementById('cardPersona').innerText = persona;
+    document.getElementById('cardUserName').innerText = state.auth.loggedIn ? state.auth.username : 'นักศึกษา TBS';
+    document.getElementById('cardTrack').innerText = `เอก ${state.major}` + (state.minor !== 'NONE' ? ` • โท ${state.minor}` : '');
+    document.getElementById('cardPercent').innerText = pct;
+    document.getElementById('cardBar').style.width = pct;
+    document.getElementById('cardGrad').innerText = document.getElementById('gradForecastText').innerText;
+    document.getElementById('cardCredits').innerText = document.getElementById('creditText').innerText.split(' (')[0];
+    document.getElementById('summaryModal').classList.remove('hidden');
   }
 
   function openSummaryCard() {
