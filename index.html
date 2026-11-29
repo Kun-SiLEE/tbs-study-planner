@@ -2974,19 +2974,40 @@ window.updateDashboard = function () {
 };
 
 // === 4. อัปเกรดหน้าเช็กวิชา (Tab 1) โชว์หน่วยกิต + จำนวนวิชาที่ต้องเลือกครบทุกหมวด ===
+function getMissingPrereqs(c) {
+  if (!c || !c.Prerequisites) return [];
+  return String(c.Prerequisites).split(/[,;]/).map(s => s.trim()).filter(p => p && !isCoursePassed(p));
+}
+
 function renderSingleCourseCard(c, mustGradeC, badgeText = '') {
   const status = state.passedCourses[c.Course_Code] || '';
   const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
   const revCount = state.reviews.filter(r => r.Course_Code === c.Course_Code).length;
+
+  const missingPrereqs = getMissingPrereqs(c);
+  const isLocked = missingPrereqs.length > 0 && status !== 'PASS';
+  const lockMsg = `ต้องผ่านวิชา ${missingPrereqs.join(', ')} ก่อน`;
+
+  const cardClass = isLocked
+    ? 'bg-red-50/70 border-red-300'
+    : status === 'PASS'
+      ? 'bg-[#d9f3e1]/40 border-emerald-300'
+      : 'bg-white border-slate-200';
+
   return `
-    <div class="p-3 rounded-xl border text-xs transition ${status === 'PASS' ? 'bg-[#d9f3e1]/40 border-emerald-300' : status === 'BELOW_C' ? 'bg-orange-50 border-orange-300' : 'bg-white border-slate-200'}">
+    <div class="p-3 rounded-xl border text-xs transition ${cardClass}">
       <div class="flex items-start gap-2.5">
-        <input type="checkbox" ${status === 'PASS' ? 'checked' : ''} onchange="setCourseStatus('${c.Course_Code}', this.checked ? 'PASS' : '')" class="mt-0.5 w-4 h-4 accent-emerald-600 cursor-pointer">
+        <input type="checkbox" ${status === 'PASS' ? 'checked' : ''}
+          ${isLocked
+            ? `onclick="event.preventDefault(); toast('${lockMsg}', 'error');"`
+            : `onchange="setCourseStatus('${c.Course_Code}', this.checked ? 'PASS' : '')"`}
+          class="mt-0.5 w-4 h-4 ${isLocked ? 'accent-red-600 cursor-not-allowed opacity-60' : 'accent-emerald-600 cursor-pointer'}">
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between gap-1">
             <div class="flex items-center gap-1 flex-wrap">
-              <span class="font-bold text-slate-900">${c.Course_Code}</span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">${c.Credits} นก.</span>
+              <span class="font-bold ${isLocked ? 'text-red-800' : 'text-slate-900'}">${c.Course_Code}</span>
+              <span class="px-1.5 py-0.5 rounded ${isLocked ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'} text-[10px]">${c.Credits} นก.</span>
+              ${isLocked ? `<span class="px-1.5 py-0.5 rounded bg-red-600 text-white font-semibold text-[10px]">${ico('lock')} ล็อก</span>` : ''}
               ${badgeText ? `<span class="px-1.5 py-0.5 rounded bg-[#e6e0f5] text-[#391c57] font-semibold text-[10px]">${badgeText}</span>` : ''}
               ${isBot ? `<span title="มีวิชาอื่นต้องเรียนต่อจากวิชานี้ ห้ามดรอป" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[10px]">${ico('flame')} ตัวต่อสำคัญ</span>` : ''}
             </div>
@@ -2994,12 +3015,16 @@ function renderSingleCourseCard(c, mustGradeC, badgeText = '') {
               ${ico('msg')} ${revCount || ''}
             </button>
           </div>
-          <p class="text-slate-600 line-clamp-2 mt-0.5">${c.Course_Name_TH}</p>
-          ${c.Prerequisites ? `<p class="text-[11px] text-red-600 mt-0.5">ต้องผ่าน: ${c.Prerequisites}</p>` : ''}
+          <p class="${isLocked ? 'text-red-700/80' : 'text-slate-600'} line-clamp-2 mt-0.5">${c.Course_Name_TH}</p>
+          ${c.Prerequisites ? `<p class="text-[11px] font-medium ${isLocked ? 'text-red-600' : 'text-emerald-700'} mt-0.5">${isLocked ? '🔒 ต้องผ่านก่อน: ' + missingPrereqs.join(', ') : '✓ ผ่านตัวต่อแล้ว (' + c.Prerequisites + ')'}</p>` : ''}
           ${mustGradeC ? `
-            <button onclick="setCourseStatus('${c.Course_Code}', '${status === 'BELOW_C' ? '' : 'BELOW_C'}')"
-              class="mt-1.5 text-[10px] px-2 py-0.5 rounded border ${status === 'BELOW_C' ? 'bg-orange-600 text-white border-orange-600' : 'bg-white text-slate-500 border-slate-300 hover:bg-orange-50'}">
-              ${status === 'BELOW_C' ? ico('alert') + ' ต่ำกว่า C (รีเกรด)' : 'ติ๊กถ้าต่ำกว่า C'}
+            <button onclick="${isLocked ? `toast('${lockMsg}', 'error')` : `setCourseStatus('${c.Course_Code}', '${status === 'PASS' ? '' : 'PASS'}')`}"
+              class="mt-1.5 text-[10px] px-2 py-0.5 rounded border transition ${isLocked
+                ? 'bg-red-100 text-red-700 border-red-300 cursor-not-allowed'
+                : status === 'PASS'
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-white text-slate-600 border-slate-300 hover:bg-emerald-50'}">
+              ${status === 'PASS' ? '✓ ได้ไม่ต่ำกว่า C' : 'ติ๊กถ้าได้ไม่ต่ำกว่า C'}
             </button>` : ''}
         </div>
       </div>
