@@ -3356,5 +3356,139 @@ window.updateDashboard = function () {
 // รันครั้งแรกหลังโหลดหน้า
 window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashboard === 'function') updateDashboard(); }, 400));
 </script>
+<style>
+  /* ปลดล็อกปุ่ม "ข้าม" ในคู่มือให้กดได้ตั้งแต่ขั้นตอนที่ 1 */
+  #tbsGuideSkipBtn { display: inline-block !important; }
+</style>
+
+<script>
+(function () {
+  // === 1. อัปเกรดปุ่ม "ย้าย" ในหน้าวางแผน 4 ปี ให้ใช้ Term Picker (2 คลิกจบ) ===
+  let pickerCode = '';
+  let pickerFromSem = '';
+
+  window.openTermPicker = function (code, fromSem = '') {
+    pickerCode = code;
+    pickerFromSem = fromSem || '';
+    const c = getAllCourses().find(x => x.Course_Code === code) || { Course_Code: code, Course_Name_TH: '' };
+
+    const modal = document.getElementById('termPickerModal');
+    const badge = modal?.querySelector('span');
+    if (badge) badge.innerText = pickerFromSem ? `ย้ายออกจาก ${SEM_LABELS[pickerFromSem]}` : 'เลือกเทอมที่จะลงเรียน';
+
+    document.getElementById('tpCourseTitle').innerText = `${c.Course_Code} (${c.Credits || 3} นก.)`;
+    document.getElementById('tpCourseSub').innerText = c.Course_Name_TH || '';
+
+    const plan = state.plans[state.activePlan] || {};
+    const visibleSems = getVisibleSemesters();
+    document.getElementById('tpTermGrid').innerHTML = visibleSems.map(sem => {
+      const isCurrent = sem === pickerFromSem;
+      const codes = plan[sem] || [];
+      const curCr = codes.reduce((sum, cd) => {
+        const obj = getAllCourses().find(x => x.Course_Code === cd);
+        return sum + Number(obj ? obj.Credits : 3);
+      }, 0);
+      const maxCr = sem.endsWith('S') ? 9 : 22;
+      const isFull = !isCurrent && (curCr + Number(c.Credits || 3) > maxCr);
+
+      return `
+        <button type="button" ${isCurrent ? 'disabled' : `onclick="pickTermForCourse('${sem}')"`}
+          class="p-2.5 text-left rounded-lg border transition ${isCurrent
+            ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+            : isFull
+              ? 'border-[#e03131]/40 bg-[#fde0ec]/40 text-[#37352f] active:scale-[0.98]'
+              : 'border-[#e5e3df] bg-[#f6f5f4] hover:border-[#5645d4] hover:bg-[#e6e0f5]/40 text-[#1a1a1a] active:scale-[0.98]'}">
+          <div class="text-xs font-semibold flex justify-between items-center gap-1">
+            <span>${SEM_LABELS[sem]}</span>
+            ${isCurrent ? '<span class="text-[10px] font-normal">(อยู่เทอมนี้)</span>' : ''}
+          </div>
+          <div class="num text-[11px] ${isFull ? 'text-[#e03131] font-semibold' : 'text-[#787671]'}">${curCr} / ${maxCr} นก.</div>
+        </button>`;
+    }).join('');
+
+    modal.classList.remove('hidden');
+  };
+
+  window.pickTermForCourse = function (sem) {
+    if (!pickerCode) return;
+    assignCourseToTerm(pickerCode, pickerFromSem, sem);
+    toast(pickerFromSem
+      ? `ย้าย ${pickerCode} ไป ${SEM_LABELS[sem]} แล้ว`
+      : `เพิ่ม ${pickerCode} ลง ${SEM_LABELS[sem]} แล้ว`, 'success');
+    pickerCode = '';
+    pickerFromSem = '';
+    closeTermPicker();
+  };
+
+  window.renderSemCard = function (c, fromSem, warning) {
+    const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
+    return `
+      <div draggable="true" ondragstart="dragStart(event, '${c.Course_Code}', '${fromSem}')"
+        class="course-card p-2.5 rounded-lg border ${warning ? 'border-red-400 bg-red-50' : 'border-slate-200 bg-slate-50/70'} text-xs">
+        <div class="flex justify-between items-center font-semibold text-slate-900 gap-1.5">
+          <span class="truncate">${isBot ? ico('flame', 'text-amber-500') + ' ' : ''}${c.Course_Code} <span class="font-normal text-slate-500">(${c.Credits})</span></span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="openTermPicker('${c.Course_Code}', '${fromSem}')"
+              class="px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:border-[#5645d4] hover:text-[#5645d4] text-[11px] font-medium text-slate-700 active:scale-95 transition">ย้าย</button>
+            <button type="button" onclick="removeFromSem('${c.Course_Code}','${fromSem}')" title="นำออกจากเทอมนี้"
+              class="w-6 h-6 inline-flex items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600 transition">✕</button>
+          </div>
+        </div>
+        <div class="text-slate-600 line-clamp-1 mt-0.5">${c.Course_Name_TH}</div>
+        ${warning ? `<div class="text-[11px] text-red-600 font-semibold mt-1">${ico('alert')} ${warning}</div>` : ''}
+      </div>`;
+  };
+
+  // เปลี่ยนข้อความ "ลากวิชามาวางที่นี่" ให้สื่อสารตรงกับวิธีใช้งานบนมือถือ
+  if (typeof window.renderPlanner === 'function') {
+    const _prevRenderPlanner = window.renderPlanner;
+    window.renderPlanner = function () {
+      _prevRenderPlanner.apply(this, arguments);
+      document.querySelectorAll('#semestersGrid p').forEach(p => {
+        if (p.textContent.trim() === 'ลากวิชามาวางที่นี่') {
+          p.textContent = 'กดปุ่ม "+ ลงเทอม" ด้านบนเพื่อเพิ่มวิชา';
+        }
+      });
+    };
+  }
+
+  // === 2. ตัดหน้าต่างล็อกอินดักตอนจบคู่มือ + แตะพื้นหลังเพื่อปิดคู่มือได้ ===
+  const _origTbsCloseGuide = window.tbsCloseGuide;
+  window.tbsCloseGuide = function (markSeen) {
+    document.querySelectorAll('.tbs-spot-highlight').forEach(el => el.classList.remove('tbs-spot-highlight'));
+    document.getElementById('tbsGuideBackdrop')?.classList.add('hidden');
+    document.getElementById('tbsGuideCard')?.classList.add('hidden');
+    if (markSeen) localStorage.setItem('tbs_guide_v3_seen', '1');
+    if (typeof switchTab === 'function') switchTab('checklist');
+    // ไม่เด้ง openAuthModal() ดักผู้ใช้แล้ว
+  };
+
+  window.endSpotlightTutorial = function () {
+    document.querySelectorAll('.spotlight-ring').forEach(el => el.classList.remove('spotlight-ring'));
+    document.getElementById('spotlightCard')?.classList.add('hidden');
+    localStorage.setItem('tbs_v3_tutorial_seen', '1');
+    if (typeof switchTab === 'function') switchTab('checklist');
+  };
+
+  // แตะฉากหลังมืดเพื่อปิดคู่มือได้ทันที
+  const backdrop = document.getElementById('tbsGuideBackdrop');
+  if (backdrop) backdrop.addEventListener('click', () => window.tbsCloseGuide(true));
+
+  // เตือนชวนบันทึกขึ้น Cloud แบบไม่บังคับ หลังติ๊กผ่านครบ 3 วิชา (แสดงครั้งเดียวต่อเซสชัน)
+  if (typeof window.setCourseStatus === 'function') {
+    const _prevSetCourseStatus = window.setCourseStatus;
+    window.setCourseStatus = function () {
+      _prevSetCourseStatus.apply(this, arguments);
+      if (!state.auth.loggedIn && !sessionStorage.getItem('tbs_soft_save_hint')) {
+        const passedCnt = Object.values(state.passedCourses || {}).filter(v => v === 'PASS').length;
+        if (passedCnt >= 3) {
+          sessionStorage.setItem('tbs_soft_save_hint', '1');
+          toast('ติ๊กไว้หลายวิชาแล้ว! กด "เข้าสู่ระบบ" มุมขวาบนเพื่อบันทึกแผนไว้เปิดข้ามเครื่องได้นะ', 'info');
+        }
+      }
+    };
+  }
+})();
+</script>
 </body>
 </html>
