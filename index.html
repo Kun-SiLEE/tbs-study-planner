@@ -3094,7 +3094,22 @@ window.renderChecklist = function () {
 };
 </script>
 <script>
-// === 1. กฎวิชาโท (Minor Rules) & กฎวิชาเอกเลือก (Major Elec Rules) ===
+// === 1. เกณฑ์หน่วยกิตเอกบังคับ & เอกเลือก แยกตามสาขา (แก้ตัวเลขตรงนี้ได้ง่ายๆ เลย) ===
+const MAJOR_CREDIT_TARGETS = {
+  MK: { core: 36, elec: 0 },
+  RB: { core: 36, elec: 0 },
+  AC: { core: 36, elec: 3 },
+  FN: { core: 18, elec: 18 },
+  IS: { core: 27, elec: 9 },
+  HR: { core: 33, elec: 3 },
+  ER: { core: 30, elec: 9 },
+  OM: { core: 30, elec: 6 },
+  IB: { core: 36, elec: 0 },
+  LO: { core: 36, elec: 0 },
+  IT: { core: 36, elec: 0 }
+};
+
+// === 2. กฎวิชาโท (Minor Rules) & กฎวิชาเอกเลือก (Major Elec Rules) ===
 const MINOR_RULES = {
   AC: { mode: 'FIXED_POOL', reqCodes: ['AC311','AC312','AC313','AC314','AC315'], elecCodes: [], reqCr: 15, elecCr: 0, reqLabel: 'โทบังคับ (5 วิชา)', elecLabel: '' },
   FN: { mode: 'FIXED',      reqCodes: ['FN211','FN311','FN312'], reqCr: 9, elecCr: 6, reqLabel: 'โทบังคับ', elecLabel: 'โทเลือก (รหัส FN)' },
@@ -3123,16 +3138,29 @@ const MAJOR_ELEC_RULES = {
   }
 };
 
+// รายวิชาข้ามสาขาเพิ่มเติมสำหรับเอกต่างๆ
+const EXTRA_CROSS_ELEC = {
+  OM: ['IS461', 'IS312', 'AC317', 'IS315', 'LO444']
+};
+
 function isCrossMajorElec(c, major) {
   if (!c) return false;
   const code = String(c.Course_Code || '').toUpperCase();
+  const owner = String(c.Track_Owner || '').toUpperCase();
   const m = String(major || '').toUpperCase();
+
+  // เอก HR: ดึงวิชารหัส ER ทั้งหมดมาเป็นเอกเลือกได้
+  if (m === 'HR' && (owner === 'ER' || code.startsWith('ER'))) return true;
+  // เอก OM: ดึงวิชาเพิ่มเติม (IS461, IS312, AC317, IS315, LO444)
+  if (EXTRA_CROSS_ELEC[m] && EXTRA_CROSS_ELEC[m].includes(code)) return true;
+  // เอกที่มีกลุ่มกฎเฉพาะ (AC, FN)
   if (MAJOR_ELEC_RULES[m] && MAJOR_ELEC_RULES[m].groups.some(g => g.codes.includes(code))) return true;
+  // คอลัมน์ Elec_For_Majors ใน Google Sheets
   if (!c.Elec_For_Majors) return false;
   return String(c.Elec_For_Majors).toUpperCase().split(/[,;]/).map(s => s.trim()).includes(m);
 }
 
-// === 2. อัปเกรดการคัดกรอง & การนับหน่วยกิต (รองรับเอก-โทซ้ำ + โทนอกคณะทุกเอก) ===
+// === 3. อัปเกรดการคัดกรอง & การนับหน่วยกิต ===
 window.getFilteredCourses = function () {
   return getAllCourses().filter(c => {
     const owner = String(c.Track_Owner || 'ALL').toUpperCase();
@@ -3155,7 +3183,6 @@ window.classifyBucket = function (c) {
   return 'MinorElec';
 };
 
-// ปรับกล่องวิชาเสริมหมวดโทให้ใช้ได้ทุกเอก (สำหรับโทนอกคณะ / เติมหน่วยกิตที่เหลือ)
 const _origRenderExtraBoxes = window.renderExtraBoxes;
 window.renderExtraBoxes = function () {
   _origRenderExtraBoxes();
@@ -3170,16 +3197,19 @@ window.renderExtraBoxes = function () {
     const badge = document.getElementById('mkMinorExtraBadge');
     if (badge) badge.innerText = `เพิ่มแล้ว ${tot} นก.`;
   }
-  // อัปเดตข้อความเมื่อเลือกเอก-โทซ้ำกัน
   const warn = document.getElementById('doubleCountWarning');
   if (warn) {
-    warn.innerHTML = `${ico('alert')} เลือกเอก–โทสาขาเดียวกันได้ (ห้ามนับวิชาเดิมซ้ำ 2 หมวด) — หน่วยกิตที่เรียนเกินเกณฑ์เอก 36 นก. จะถูกปัดไปนับรวมในหมวดโท/เลือกให้อัตโนมัติ`;
+    const mT = MAJOR_CREDIT_TARGETS[state.major] || { core: 36, elec: 0 };
+    const majorMax = mT.core + mT.elec;
+    warn.innerHTML = `${ico('alert')} เลือกเอก–โทสาขาเดียวกันได้ (ห้ามนับวิชาเดิมซ้ำ 2 หมวด) — หน่วยกิตที่เรียนเกินเกณฑ์เอก ${majorMax} นก. จะถูกปัดไปนับรวมในหมวดโท/เลือกให้อัตโนมัติ`;
   }
 };
 
-// อัปเกรด Dashboard ให้ปัดหน่วยกิตเอกที่เกิน 36 นก. ไปหมวดโท (กรณีเอก-โทซ้ำหรือโทเสรี) และนับวิชาเสริมหมวดโททุกเอก
 window.updateDashboard = function () {
   const targetCredits = getTargetCredits();
+  const mTarget = MAJOR_CREDIT_TARGETS[state.major] || { core: 36, elec: 0 };
+  const majorTotalMax = mTarget.core + mTarget.elec;
+
   let earned = 0, passedCount = 0;
   const catEarned = { GenEd: 0, Core: 0, Major: 0, MinorElec: 0, Free: 0 };
   const catPlanned = { GenEd: 0, Core: 0, Major: 0, MinorElec: 0, Free: 0 };
@@ -3203,10 +3233,9 @@ window.updateDashboard = function () {
   earned += (genEdEx + minorEx + freeCr);
   passedCount += (state.genEdExtra.length + state.mkMinorExtra.length + state.freeElectives.length);
 
-  // ปัดหน่วยกิตส่วนเกินของหมวดเอก (>36 นก.) ไปนับรวมในหมวดโท/เลือก (กรณีเอก-โทซ้ำ หรือโทเสรี)
-  if ((state.minor === state.major || state.minor === 'NONE') && catEarned.Major > 36) {
-    const overflow = catEarned.Major - 36;
-    catEarned.Major = 36;
+  if ((state.minor === state.major || state.minor === 'NONE') && catEarned.Major > majorTotalMax) {
+    const overflow = catEarned.Major - majorTotalMax;
+    catEarned.Major = majorTotalMax;
     catEarned.MinorElec += overflow;
   }
 
@@ -3236,7 +3265,7 @@ window.updateDashboard = function () {
   const cats = [
     { label:'ศึกษาทั่วไป', cur:catEarned.GenEd, plan:catPlanned.GenEd, max:30, bar:'bg-blue-600', ghost:'bg-blue-200' },
     { label:'แกนร่วม', cur:catEarned.Core, plan:catPlanned.Core, max:45, bar:'bg-emerald-600', ghost:'bg-emerald-200' },
-    { label:`เอก ${state.major}`, cur:catEarned.Major, plan:catPlanned.Major, max:36, bar:'bg-red-600', ghost:'bg-red-200' },
+    { label:`เอก ${state.major}`, cur:catEarned.Major, plan:catPlanned.Major, max:majorTotalMax, bar:'bg-red-600', ghost:'bg-red-200' },
     { label:minorBarLabel, cur:catEarned.MinorElec, plan:catPlanned.MinorElec, max:18, bar:'bg-purple-600', ghost:'bg-purple-200' },
     { label:'เลือกเสรี', cur:catEarned.Free, plan:catPlanned.Free, max:6, bar:'bg-amber-500', ghost:'bg-amber-200' }
   ];
@@ -3272,7 +3301,7 @@ window.updateDashboard = function () {
   }
 };
 
-// === 3. อัปเกรดหน้าเช็กวิชา (Tab 1) ===
+// === 4. อัปเกรดหน้าเช็กวิชา (Tab 1) ให้โชว์เกณฑ์หน่วยกิตครบทุกหมวด ===
 function renderSingleCourseCard(c, mustGradeC, badgeText = '') {
   const status = state.passedCourses[c.Course_Code] || '';
   const isBot = String(c.Is_Bottleneck).toUpperCase() === 'TRUE';
@@ -3324,7 +3353,7 @@ window.renderChecklist = function () {
 
     if (isCross && owner !== state.major) {
       groups.Major_Elec.push(c);
-      if (isMinorOwner) groups.Minor.push(c); // กันวิชาทับซ้อนเอกเลือก-โทหายจากกล่องโท
+      if (isMinorOwner) groups.Minor.push(c);
     } else if (isMinorOwner) {
       groups.Minor.push(c);
     } else if (groups[c.Category]) {
@@ -3334,16 +3363,24 @@ window.renderChecklist = function () {
     }
   });
 
+  const mTarget = MAJOR_CREDIT_TARGETS[state.major] || { core: 36, elec: 0 };
+
   document.getElementById('checklistAccordion').innerHTML = Object.entries(groups).filter(([_, arr]) => arr.length > 0).map(([key, arr]) => {
     const isOpen = q.length > 0 || state.openAccordions[key];
     const meta = CAT_META[key] || { label: key, tint:'bg-slate-100 text-slate-700', target:0 };
     const labelText = (key === 'Minor' && state.minor !== 'NONE') ? `วิชาโท (${state.minor})` : meta.label;
+
+    // ดึงเกณฑ์หน่วยกิตจริงของแต่ละหมวดตามสาขาเอกที่เลือก
+    let catTarget = meta.target;
+    if (key === 'Major_Core') catTarget = mTarget.core;
+    if (key === 'Major_Elec') catTarget = mTarget.elec;
+
     let earnedInCat = 0;
     arr.forEach(c => { if (isCoursePassed(c.Course_Code)) earnedInCat += Number(c.Credits || 3); });
     if (key === 'GenEd') earnedInCat += (state.genEdExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
     if (key === 'Minor') earnedInCat += (state.mkMinorExtra || []).reduce((s, f) => s + Number(f.credits || 0), 0);
 
-    const isComplete = meta.target > 0 && earnedInCat >= meta.target && (key !== 'GenEd' || evaluateGenEd().allMet);
+    const isComplete = catTarget > 0 && earnedInCat >= catTarget && (key !== 'GenEd' || evaluateGenEd().allMet);
     const mustGradeC = (key === 'Major_Core' || key === 'Minor');
     const extraNote = (key === 'Major_Elec' && NO_MAJOR_ELEC_MAJORS.includes(state.major)) ? '<span class="text-[11px] text-slate-500 font-normal">(นับเข้าหมวดวิชาเลือก)</span>' : '';
 
@@ -3432,8 +3469,8 @@ window.renderChecklist = function () {
             ${extraNote}
           </div>
           <div class="flex items-center gap-2 text-xs">
-            ${meta.target > 0
-              ? `<span class="num font-semibold px-2.5 py-0.5 rounded-full ${isComplete ? 'bg-[#d9f3e1] text-emerald-800' : 'bg-white border border-slate-200 text-slate-600'}">${earnedInCat} / ${meta.target} นก. ${isComplete ? '✓ ครบ' : ''}</span>`
+            ${catTarget > 0
+              ? `<span class="num font-semibold px-2.5 py-0.5 rounded-full ${isComplete ? 'bg-[#d9f3e1] text-emerald-800' : 'bg-white border border-slate-200 text-slate-600'}">${earnedInCat} / ${catTarget} นก. ${isComplete ? '✓ ครบ' : ''}</span>`
               : `<span class="text-slate-500">ผ่านแล้ว ${arr.filter(c => isCoursePassed(c.Course_Code)).length} / ${arr.length} วิชา</span>`}
           </div>
         </button>
