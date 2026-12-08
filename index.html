@@ -4245,5 +4245,449 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   }
 })();
 </script>
+<!-- === GradSure V4.0: Theme Switcher (Light / Christmas / Dark) + Dynamic Card + Creator Credit === -->
+<style>
+  :root {
+    --v4-bg: #faf9f7;
+    --v4-surface: #ffffff;
+    --v4-surface-alt: #f4f2ef;
+    --v4-border: #e7e4df;
+    --v4-text: #1b1917;
+    --v4-text-muted: #78726b;
+  }
+
+  /* === 1. Christmas Theme === */
+  html[data-theme="christmas"] {
+    --brand: #b91c1c;
+    --v4-bg: #fbf6ee;
+    --v4-surface: #fffdf9;
+    --v4-surface-alt: #f3ece1;
+    --v4-border: #e4d8c5;
+  }
+  html[data-theme="christmas"] body {
+    background: var(--v4-bg) !important;
+  }
+  html[data-theme="christmas"] nav {
+    background: rgba(255, 253, 249, 0.96) !important;
+    border-bottom: 2px solid #166534 !important;
+  }
+  html[data-theme="christmas"] #mobileNav {
+    background: rgba(255, 253, 249, 0.97) !important;
+    border-top: 2px solid #166534 !important;
+  }
+  html[data-theme="christmas"] .bg-white {
+    background-color: var(--v4-surface) !important;
+  }
+  html[data-theme="christmas"] .border-slate-200 {
+    border-color: var(--v4-border) !important;
+  }
+  html[data-theme="christmas"] .bg-wise-ink {
+    background: linear-gradient(135deg, #14532d 0%, #0d3b22 100%) !important;
+    border: 1px solid #d97706 !important;
+  }
+  html[data-theme="christmas"] #tbsHelpFabWrap > button {
+    background-color: #14532d !important;
+    border-color: #facc15 !important;
+  }
+
+  /* Lightweight CSS Snowfall (เฉพาะธีมคริสต์มาส) */
+  #v4SnowLayer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 25;
+    overflow: hidden;
+  }
+  html[data-theme="christmas"] #v4SnowLayer {
+    display: block;
+  }
+  .v4-flake {
+    position: absolute;
+    top: -12px;
+    color: #dc2626;
+    opacity: 0.28;
+    font-size: 12px;
+    user-select: none;
+    animation: v4SnowFall linear infinite;
+  }
+  .v4-flake:nth-child(odd) {
+    color: #15803d;
+    opacity: 0.25;
+  }
+  @keyframes v4SnowFall {
+    0% { transform: translateY(-10px) translateX(0) rotate(0deg); }
+    50% { transform: translateY(50vh) translateX(14px) rotate(180deg); }
+    100% { transform: translateY(105vh) translateX(-10px) rotate(360deg); }
+  }
+
+  /* === 2. Dark Theme === */
+  html[data-theme="dark"] {
+    --brand: #ef4444;
+    color-scheme: dark;
+  }
+  html[data-theme="dark"] body {
+    background: #0f1115 !important;
+    color: #e2e8f0 !important;
+  }
+  html[data-theme="dark"] nav,
+  html[data-theme="dark"] #mobileNav {
+    background: rgba(20, 23, 30, 0.95) !important;
+    border-color: #2a303c !important;
+  }
+  html[data-theme="dark"] .bg-white,
+  html[data-theme="dark"] .bg-white\/95 {
+    background-color: #181b22 !important;
+  }
+  html[data-theme="dark"] .bg-slate-50,
+  html[data-theme="dark"] .bg-slate-50\/70,
+  html[data-theme="dark"] .bg-slate-100,
+  html[data-theme="dark"] .bg-slate-100\/80,
+  html[data-theme="dark"] .bg-\[\#f6f5f4\],
+  html[data-theme="dark"] .bg-\[\#fafaf9\] {
+    background-color: #212631 !important;
+  }
+  html[data-theme="dark"] .border-slate-200,
+  html[data-theme="dark"] .border-slate-100,
+  html[data-theme="dark"] .border-slate-300,
+  html[data-theme="dark"] .border-\[\#e5e3df\],
+  html[data-theme="dark"] .border-\[\#c8c4be\] {
+    border-color: #2e3442 !important;
+  }
+  html[data-theme="dark"] .text-slate-900,
+  html[data-theme="dark"] .text-slate-800,
+  html[data-theme="dark"] .text-\[\#1a1a1a\],
+  html[data-theme="dark"] .text-\[\#37352f\] {
+    color: #f1f5f9 !important;
+  }
+  html[data-theme="dark"] .text-slate-700,
+  html[data-theme="dark"] .text-slate-600,
+  html[data-theme="dark"] .text-\[\#5d5b54\] {
+    color: #cbd5e1 !important;
+  }
+  html[data-theme="dark"] .text-slate-500,
+  html[data-theme="dark"] .text-slate-400,
+  html[data-theme="dark"] .text-\[\#787671\] {
+    color: #94a3b8 !important;
+  }
+  html[data-theme="dark"] select,
+  html[data-theme="dark"] input[type=text],
+  html[data-theme="dark"] input[type=number],
+  html[data-theme="dark"] input[type=password],
+  html[data-theme="dark"] input[type=date],
+  html[data-theme="dark"] input[type=time],
+  html[data-theme="dark"] textarea {
+    background-color: #11141a !important;
+    color: #f1f5f9 !important;
+    border-color: #333a48 !important;
+  }
+  html[data-theme="dark"] .bg-wise-ink {
+    background: #14171f !important;
+    border: 1px solid #2e3442 !important;
+  }
+  html[data-theme="dark"] .bg-\[\#d9f3e1\]\/40 {
+    background-color: rgba(16, 185, 129, 0.14) !important;
+  }
+  html[data-theme="dark"] .bg-red-50\/70,
+  html[data-theme="dark"] .bg-red-50 {
+    background-color: rgba(239, 68, 68, 0.14) !important;
+  }
+  html[data-theme="dark"] .mtab {
+    color: #94a3b8;
+  }
+  html[data-theme="dark"] .mtab.is-active {
+    color: #f87171;
+  }
+
+  /* Santa Hat Overlay สำหรับปุ่มช่วยเหลือและตัวละครบนการ์ด */
+  .v4-santa-hat-badge {
+    display: none;
+    position: absolute;
+    pointer-events: none;
+  }
+  html[data-theme="christmas"] .v4-santa-hat-badge {
+    display: block;
+  }
+</style>
+
+<!-- หิมะตกเบาๆ สำหรับธีมคริสต์มาส -->
+<div id="v4SnowLayer" aria-hidden="true"></div>
+
+<script>
+(function () {
+  const THEME_STORAGE_KEY = 'tbs_gradsure_theme_v4';
+  const THEMES = ['light', 'christmas', 'dark'];
+  const THEME_META = {
+    light:     { icon: '☀️', label: 'ปกติ',      toast: 'เปลี่ยนเป็นโหมดปกติแล้ว' },
+    christmas: { icon: '🎄', label: 'คริสต์มาส', toast: 'เปิดธีม Christmas Edition แล้ว 🎄' },
+    dark:      { icon: '🌙', label: 'โหมดมืด',   toast: 'เปิดโหมดมืด (Dark Mode) แล้ว 🌙' }
+  };
+
+  const IG_URL = 'https://www.instagram.com/sllee.c/';
+  const CREDIT_HTML = `
+    <a href="${IG_URL}" target="_blank" rel="noopener noreferrer"
+       class="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-red-700 underline underline-offset-2 transition">
+      Built by IG: @sllee.c
+    </a>`;
+
+  const PIXEL_SANTA_HAT_SVG = `
+    <svg viewBox="0 0 16 10" class="w-full h-full" shape-rendering="crispEdges">
+      <rect x="6" y="1" width="4" height="2" fill="#dc2626"/>
+      <rect x="4" y="3" width="8" height="2" fill="#dc2626"/>
+      <rect x="3" y="5" width="10" height="2" fill="#b91c1c"/>
+      <rect x="11" y="2" width="2" height="2" fill="#dc2626"/>
+      <rect x="13" y="3" width="2" height="2" fill="#ffffff"/>
+      <rect x="2" y="7" width="12" height="2" fill="#ffffff"/>
+    </svg>`;
+
+  function getActiveTheme() {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    return THEMES.includes(saved) ? saved : 'light';
+  }
+
+  function buildSnowflakes() {
+    const layer = document.getElementById('v4SnowLayer');
+    if (!layer || layer.childElementCount > 0) return;
+    const symbols = ['❄', '•', '❅', '•'];
+    let html = '';
+    for (let i = 0; i < 18; i++) {
+      const left = ((i * 5.7) % 98).toFixed(1);
+      const dur = (9 + (i % 7) * 2.2).toFixed(1);
+      const delay = (-(i * 1.3)).toFixed(1);
+      const size = 9 + (i % 4) * 3;
+      html += `<span class="v4-flake" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">${symbols[i % symbols.length]}</span>`;
+    }
+    layer.innerHTML = html;
+  }
+
+  function updateThemeButton(theme) {
+    const btn = document.getElementById('v4ThemeBtn');
+    if (!btn) return;
+    const meta = THEME_META[theme] || THEME_META.light;
+    btn.innerHTML = `<span>${meta.icon}</span><span class="hidden sm:inline">${meta.label}</span>`;
+    btn.title = `ธีมปัจจุบัน: ${meta.label} (คลิกเพื่อเปลี่ยนธีม)`;
+  }
+
+  window.v4ApplyTheme = function (theme, notify = false) {
+    const next = THEMES.includes(theme) ? theme : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+    updateThemeButton(next);
+    if (next === 'christmas') buildSnowflakes();
+    if (notify && typeof toast === 'function') toast(THEME_META[next].toast, 'info');
+
+    // ถ้าเปิดการ์ดสรุปผลค้างไว้ ให้เปลี่ยนหน้าตาการ์ดทันที
+    const summaryModal = document.getElementById('summaryModal');
+    if (summaryModal && !summaryModal.classList.contains('hidden')) {
+      applySummaryCardTheme();
+    }
+  };
+
+  window.v4CycleTheme = function () {
+    const cur = getActiveTheme();
+    const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+    window.v4ApplyTheme(next, true);
+  };
+
+  // === 1. อัปเกรด Navbar (ป้าย V4 + ปุ่มสลับธีม) ===
+  function injectNavbarUpgrades() {
+    // อัปเดตป้าย V3 -> V4
+    document.querySelectorAll('nav span').forEach(sp => {
+      if (sp.textContent.trim() === 'V3') sp.textContent = 'V4';
+    });
+
+    // เพิ่มปุ่มสลับธีมข้างปุ่มวิธีใช้งาน
+    const helpBtn = document.querySelector('nav button[aria-label="วิธีใช้งาน"]');
+    if (helpBtn && !document.getElementById('v4ThemeBtn')) {
+      const btn = document.createElement('button');
+      btn.id = 'v4ThemeBtn';
+      btn.type = 'button';
+      btn.onclick = window.v4CycleTheme;
+      btn.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-9 rounded-full text-xs sm:text-sm font-medium border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition';
+      helpBtn.insertAdjacentElement('beforebegin', btn);
+      updateThemeButton(getActiveTheme());
+    }
+  }
+
+  // === 2. ใส่หมวกซานต้าให้น้อง Pixel Art ปุ่มช่วยเหลือ (เฉพาะธีมคริสต์มาส) ===
+  function attachSantaHatToFab() {
+    const fabBtn = document.querySelector('#tbsHelpFabWrap > button');
+    if (fabBtn && !fabBtn.querySelector('.v4-santa-hat-badge')) {
+      fabBtn.classList.add('relative');
+      const hat = document.createElement('span');
+      hat.className = 'v4-santa-hat-badge w-6 h-4 -top-2.5 left-1.5';
+      hat.innerHTML = PIXEL_SANTA_HAT_SVG;
+      fabBtn.appendChild(hat);
+    }
+  }
+
+  // === 3. ใส่เครดิต "Built by IG: @sllee.c" ใน Footer ท้ายเว็บ + Footer การ์ดเข้าสู่ระบบ/สมัครบัญชี ===
+  function injectCreatorCredits() {
+    // จุดที่ 1: Footer ท้ายเว็บ (ต่อจาก Disclaimer เดิม)
+    const footer = document.querySelector('footer');
+    if (footer && !document.getElementById('v4FooterCredit')) {
+      const p = document.createElement('p');
+      p.id = 'v4FooterCredit';
+      p.className = 'mt-2 text-[11px] text-slate-400';
+      p.innerHTML = CREDIT_HTML;
+      footer.appendChild(p);
+    }
+
+    // จุดที่ 2: Footer ของการ์ดเข้าสู่ระบบ / สมัครบัญชี
+    ['tbsStrictAuthModal', 'authModal'].forEach(modalId => {
+      const card = document.querySelector(`#${modalId} > div`);
+      if (card && !card.querySelector('.v4-auth-credit')) {
+        const div = document.createElement('div');
+        div.className = 'v4-auth-credit pt-3 mt-1 border-t border-slate-200 text-center text-[11px] text-slate-400';
+        div.innerHTML = CREDIT_HTML;
+        card.appendChild(div);
+      }
+    });
+  }
+
+  // === 4. ปรับหน้าตาการ์ดสรุปผล (#captureCard) ตามธีมที่เลือก ===
+  function applySummaryCardTheme() {
+    const card = document.getElementById('captureCard');
+    if (!card) return;
+    const theme = getActiveTheme();
+
+    const topBar = card.children[0];
+    const heroPlate = document.getElementById('cardHeroPlate');
+    const avatarWrap = document.getElementById('cardPixelAvatar');
+    const statsPanel = card.children[2];
+    const footerSlab = card.children[3];
+
+    const topBadge = topBar?.querySelector('span:first-child');
+    const rankBadge = document.getElementById('cardRankBadge');
+    const personaEl = document.getElementById('cardPersona');
+    const trackEl = document.getElementById('cardTrack');
+    const comboEl = document.getElementById('cardComboTag');
+    const pctEl = document.getElementById('cardPercent');
+    const gradEl = document.getElementById('cardGrad');
+    const barEl = document.getElementById('cardBar');
+    const footerRight = footerSlab?.querySelector('span:last-child');
+
+    // เคลียร์หมวกซานต้าบนการ์ดก่อน
+    avatarWrap?.querySelector('.v4-card-hat')?.remove();
+    if (avatarWrap) avatarWrap.style.position = 'relative';
+
+    if (theme === 'christmas') {
+      // โทนคริสต์มาส: เขียวสน + แดงเบอร์รี + ทอง
+      card.style.background = 'linear-gradient(160deg, #166534 0%, #14532d 55%, #0f3d21 100%)';
+      card.style.borderTop = '3px solid #facc15';
+      card.style.borderLeft = '3px solid #facc15';
+      card.style.borderRight = '3px solid #991b1b';
+      card.style.borderBottom = '3px solid #991b1b';
+
+      if (topBar) { topBar.style.backgroundColor = '#7f1d1d'; topBar.style.borderBottom = '2px solid #facc15'; }
+      if (topBadge) { topBadge.textContent = 'TBS 2566 🎄'; topBadge.style.backgroundColor = '#fffdf9'; topBadge.style.color = '#b91c1c'; }
+      if (rankBadge) rankBadge.style.color = '#fde047';
+
+      if (heroPlate) {
+        heroPlate.style.backgroundColor = '#991b1b';
+        heroPlate.style.borderColor = '#facc15';
+      }
+      if (avatarWrap) {
+        avatarWrap.style.backgroundColor = '#14532d';
+        avatarWrap.style.borderColor = '#facc15';
+        const hat = document.createElement('div');
+        hat.className = 'v4-card-hat';
+        hat.style.cssText = 'position:absolute;top:-12px;left:50%;transform:translateX(-50%);width:48px;height:30px;pointer-events:none;';
+        hat.innerHTML = PIXEL_SANTA_HAT_SVG;
+        avatarWrap.appendChild(hat);
+      }
+      if (personaEl) { personaEl.style.backgroundColor = '#facc15'; personaEl.style.color = '#14532d'; }
+      if (trackEl) trackEl.style.color = '#fef3c7';
+      if (comboEl) { comboEl.style.backgroundColor = '#fffdf9'; comboEl.style.color = '#166534'; comboEl.style.borderColor = '#facc15'; }
+
+      if (statsPanel) { statsPanel.style.backgroundColor = '#fffbeb'; statsPanel.style.borderColor = '#d97706'; }
+      if (pctEl) pctEl.style.color = '#14532d';
+      if (gradEl) gradEl.style.color = '#b91c1c';
+      if (barEl) barEl.style.backgroundColor = '#dc2626';
+
+      if (footerSlab) { footerSlab.style.backgroundColor = '#7f1d1d'; footerSlab.style.color = '#fef08a'; }
+      if (footerRight) { footerRight.textContent = 'GradSure • @sllee.c'; footerRight.style.color = '#ffffff'; }
+
+    } else if (theme === 'dark') {
+      // โหมดมืด: Obsidian + Neon Lime
+      card.style.background = 'linear-gradient(160deg, #181b22 0%, #0f1115 100%)';
+      card.style.borderTop = '3px solid #334155';
+      card.style.borderLeft = '3px solid #334155';
+      card.style.borderRight = '3px solid #020617';
+      card.style.borderBottom = '3px solid #020617';
+
+      if (topBar) { topBar.style.backgroundColor = '#090b0f'; topBar.style.borderBottom = '2px solid #9fe870'; }
+      if (topBadge) { topBadge.textContent = 'TBS 2566 🌙'; topBadge.style.backgroundColor = '#9fe870'; topBadge.style.color = '#0e0f0c'; }
+      if (rankBadge) rankBadge.style.color = '#9fe870';
+
+      if (heroPlate) {
+        heroPlate.style.backgroundColor = '#1f2430';
+        heroPlate.style.borderColor = '#334155';
+      }
+      if (avatarWrap) { avatarWrap.style.backgroundColor = '#0f1115'; avatarWrap.style.borderColor = '#9fe870'; }
+      if (personaEl) { personaEl.style.backgroundColor = '#9fe870'; personaEl.style.color = '#0e0f0c'; }
+      if (trackEl) trackEl.style.color = '#cbd5e1';
+      if (comboEl) { comboEl.style.backgroundColor = '#0f1115'; comboEl.style.color = '#9fe870'; comboEl.style.borderColor = '#334155'; }
+
+      if (statsPanel) { statsPanel.style.backgroundColor = '#1f2430'; statsPanel.style.borderColor = '#334155'; }
+      if (pctEl) pctEl.style.color = '#f8fafc';
+      if (gradEl) gradEl.style.color = '#9fe870';
+      if (barEl) barEl.style.backgroundColor = '#9fe870';
+
+      if (footerSlab) { footerSlab.style.backgroundColor = '#090b0f'; footerSlab.style.color = '#94a3b8'; }
+      if (footerRight) { footerRight.textContent = 'GradSure • @sllee.c'; footerRight.style.color = '#9fe870'; }
+
+    } else {
+      // โหมดปกติ: คืนค่าสไตล์ Nintendo 2001 เดิม + เครดิตท้ายการ์ด
+      card.style.background = '#7a8aba';
+      card.style.borderTop = '3px solid #9fbee7';
+      card.style.borderLeft = '3px solid #9fbee7';
+      card.style.borderRight = '3px solid #3d4f97';
+      card.style.borderBottom = '3px solid #3d4f97';
+
+      if (topBar) { topBar.style.backgroundColor = '#21242e'; topBar.style.borderBottom = '2px solid #3d4f97'; }
+      if (topBadge) { topBadge.textContent = 'TBS 2566'; topBadge.style.backgroundColor = '#ffffff'; topBadge.style.color = '#e60012'; }
+      if (rankBadge) rankBadge.style.color = '#ecab37';
+
+      if (heroPlate) heroPlate.style.borderColor = '';
+      if (avatarWrap) { avatarWrap.style.backgroundColor = '#21242e'; avatarWrap.style.borderColor = '#3d4f97'; }
+      if (personaEl) { personaEl.style.backgroundColor = '#ecab37'; personaEl.style.color = '#21242e'; }
+      if (trackEl) trackEl.style.color = '#21242e';
+      if (comboEl) { comboEl.style.backgroundColor = '#ffffff'; comboEl.style.color = '#3d4f97'; comboEl.style.borderColor = '#3d4f97'; }
+
+      if (statsPanel) { statsPanel.style.backgroundColor = '#dedede'; statsPanel.style.borderColor = ''; }
+      if (pctEl) pctEl.style.color = '#21242e';
+      if (gradEl) gradEl.style.color = '#e60012';
+      if (barEl) barEl.style.backgroundColor = '#f68d1f';
+
+      if (footerSlab) { footerSlab.style.backgroundColor = '#21242e'; footerSlab.style.color = '#9fbee7'; }
+      if (footerRight) { footerRight.textContent = 'GradSure • @sllee.c'; footerRight.style.color = '#e48600'; }
+    }
+  }
+
+  // ผูกเข้ากับฟังก์ชันเปิดการ์ดสรุปผลเดิม
+  if (typeof window.openSummaryCard === 'function') {
+    const _origOpenSummaryCard = window.openSummaryCard;
+    window.openSummaryCard = function () {
+      _origOpenSummaryCard.apply(this, arguments);
+      applySummaryCardTheme();
+    };
+  }
+
+  // เริ่มทำงานทันทีเมื่อโหลดหน้า
+  function initV4() {
+    injectNavbarUpgrades();
+    attachSantaHatToFab();
+    injectCreatorCredits();
+    window.v4ApplyTheme(getActiveTheme(), false);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initV4);
+  } else {
+    initV4();
+  }
+})();
+</script>
 </body>
 </html>
