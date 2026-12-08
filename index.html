@@ -4245,118 +4245,81 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   }
 })();
 </script>
-<!-- === GradSure V4.0: Theme Switcher (Light / Christmas 3D ASCII / Dark) + Dynamic Card + Creator Credit === -->
+<!-- === GradSure V4.0: Theme Switcher (Light / Christmas / Dark) + Dynamic Card + Creator Credit === -->
 <style>
   :root {
     --v4-bg: #faf9f7;
     --v4-surface: #ffffff;
+    --v4-surface-alt: #f4f2ef;
     --v4-border: #e7e4df;
+    --v4-text: #1b1917;
+    --v4-text-muted: #78726b;
   }
 
-  /* จัดลำดับชั้นให้เนื้อหาลอยเหนือพื้นหลัง Canvas */
-  main, footer {
-    position: relative;
-    z-index: 10;
-  }
-
-  /* Canvas ต้นคริสต์มาส 3D ASCII (แสดงเฉพาะธีมคริสต์มาส) */
-  #v4AsciiBg {
-    display: none;
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(circle at 50% 45%, #0d151c 0%, #06090e 75%);
-  }
-  html[data-theme="christmas"] #v4AsciiBg {
-    display: block;
-  }
-
-  /* === 1. Christmas Theme (Dark Festive Glassmorphism เพื่อโชว์ต้นไม้ ASCII ด้านหลัง) === */
+  /* === 1. Christmas Theme === */
   html[data-theme="christmas"] {
-    --brand: #ef4444;
-    color-scheme: dark;
+    --brand: #b91c1c;
+    --v4-bg: #fbf6ee;
+    --v4-surface: #fffdf9;
+    --v4-surface-alt: #f3ece1;
+    --v4-border: #e4d8c5;
   }
   html[data-theme="christmas"] body {
-    background: #06090e !important;
-    color: #f1f5f9 !important;
+    background: var(--v4-bg) !important;
   }
   html[data-theme="christmas"] nav {
-    background: rgba(10, 16, 22, 0.84) !important;
-    border-bottom: 1.5px solid rgba(34, 197, 94, 0.45) !important;
-    backdrop-filter: blur(10px);
+    background: rgba(255, 253, 249, 0.96) !important;
+    border-bottom: 2px solid #166534 !important;
   }
   html[data-theme="christmas"] #mobileNav {
-    background: rgba(10, 16, 22, 0.90) !important;
-    border-top: 1.5px solid rgba(34, 197, 94, 0.45) !important;
-    backdrop-filter: blur(10px);
+    background: rgba(255, 253, 249, 0.97) !important;
+    border-top: 2px solid #166534 !important;
   }
-  html[data-theme="christmas"] .bg-white,
-  html[data-theme="christmas"] .bg-white\/95 {
-    background-color: rgba(14, 20, 28, 0.78) !important;
-    backdrop-filter: blur(6px);
+  html[data-theme="christmas"] .bg-white {
+    background-color: var(--v4-surface) !important;
   }
-  html[data-theme="christmas"] .bg-slate-50,
-  html[data-theme="christmas"] .bg-slate-50\/70,
-  html[data-theme="christmas"] .bg-slate-100,
-  html[data-theme="christmas"] .bg-slate-100\/80,
-  html[data-theme="christmas"] .bg-\[\#f6f5f4\],
-  html[data-theme="christmas"] .bg-\[\#fafaf9\] {
-    background-color: rgba(24, 34, 46, 0.76) !important;
-  }
-  html[data-theme="christmas"] .border-slate-200,
-  html[data-theme="christmas"] .border-slate-100,
-  html[data-theme="christmas"] .border-slate-300,
-  html[data-theme="christmas"] .border-\[\#e5e3df\],
-  html[data-theme="christmas"] .border-\[\#c8c4be\] {
-    border-color: rgba(148, 163, 184, 0.24) !important;
-  }
-  html[data-theme="christmas"] .text-slate-900,
-  html[data-theme="christmas"] .text-slate-800,
-  html[data-theme="christmas"] .text-\[\#1a1a1a\],
-  html[data-theme="christmas"] .text-\[\#37352f\] {
-    color: #f8fafc !important;
-  }
-  html[data-theme="christmas"] .text-slate-700,
-  html[data-theme="christmas"] .text-slate-600,
-  html[data-theme="christmas"] .text-\[\#5d5b54\] {
-    color: #cbd5e1 !important;
-  }
-  html[data-theme="christmas"] .text-slate-500,
-  html[data-theme="christmas"] .text-slate-400,
-  html[data-theme="christmas"] .text-\[\#787671\] {
-    color: #94a3b8 !important;
-  }
-  html[data-theme="christmas"] select,
-  html[data-theme="christmas"] input[type=text],
-  html[data-theme="christmas"] input[type=number],
-  html[data-theme="christmas"] input[type=password],
-  html[data-theme="christmas"] input[type=date],
-  html[data-theme="christmas"] input[type=time],
-  html[data-theme="christmas"] textarea {
-    background-color: rgba(9, 13, 19, 0.88) !important;
-    color: #f8fafc !important;
-    border-color: rgba(148, 163, 184, 0.32) !important;
+  html[data-theme="christmas"] .border-slate-200 {
+    border-color: var(--v4-border) !important;
   }
   html[data-theme="christmas"] .bg-wise-ink {
-    background: linear-gradient(135deg, rgba(20, 83, 45, 0.88) 0%, rgba(12, 46, 28, 0.90) 100%) !important;
-    border: 1px solid rgba(250, 204, 21, 0.55) !important;
-  }
-  html[data-theme="christmas"] .bg-\[\#d9f3e1\]\/40 {
-    background-color: rgba(16, 185, 129, 0.18) !important;
-  }
-  html[data-theme="christmas"] .bg-red-50\/70,
-  html[data-theme="christmas"] .bg-red-50 {
-    background-color: rgba(239, 68, 68, 0.18) !important;
+    background: linear-gradient(135deg, #14532d 0%, #0d3b22 100%) !important;
+    border: 1px solid #d97706 !important;
   }
   html[data-theme="christmas"] #tbsHelpFabWrap > button {
     background-color: #14532d !important;
     border-color: #facc15 !important;
   }
-  html[data-theme="christmas"] .mtab { color: #94a3b8; }
-  html[data-theme="christmas"] .mtab.is-active { color: #4ade80; }
+
+  /* Lightweight CSS Snowfall (เฉพาะธีมคริสต์มาส) */
+  #v4SnowLayer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 25;
+    overflow: hidden;
+  }
+  html[data-theme="christmas"] #v4SnowLayer {
+    display: block;
+  }
+  .v4-flake {
+    position: absolute;
+    top: -12px;
+    color: #dc2626;
+    opacity: 0.28;
+    font-size: 12px;
+    user-select: none;
+    animation: v4SnowFall linear infinite;
+  }
+  .v4-flake:nth-child(odd) {
+    color: #15803d;
+    opacity: 0.25;
+  }
+  @keyframes v4SnowFall {
+    0% { transform: translateY(-10px) translateX(0) rotate(0deg); }
+    50% { transform: translateY(50vh) translateX(14px) rotate(180deg); }
+    100% { transform: translateY(105vh) translateX(-10px) rotate(360deg); }
+  }
 
   /* === 2. Dark Theme === */
   html[data-theme="dark"] {
@@ -4429,10 +4392,14 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   html[data-theme="dark"] .bg-red-50 {
     background-color: rgba(239, 68, 68, 0.14) !important;
   }
-  html[data-theme="dark"] .mtab { color: #94a3b8; }
-  html[data-theme="dark"] .mtab.is-active { color: #f87171; }
+  html[data-theme="dark"] .mtab {
+    color: #94a3b8;
+  }
+  html[data-theme="dark"] .mtab.is-active {
+    color: #f87171;
+  }
 
-  /* Santa Hat Overlay สำหรับปุ่มช่วยเหลือ */
+  /* Santa Hat Overlay สำหรับปุ่มช่วยเหลือและตัวละครบนการ์ด */
   .v4-santa-hat-badge {
     display: none;
     position: absolute;
@@ -4443,8 +4410,8 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   }
 </style>
 
-<!-- Canvas พื้นหลังต้นคริสต์มาส 3D ASCII -->
-<canvas id="v4AsciiBg" aria-hidden="true"></canvas>
+<!-- หิมะตกเบาๆ สำหรับธีมคริสต์มาส -->
+<div id="v4SnowLayer" aria-hidden="true"></div>
 
 <script>
 (function () {
@@ -4452,14 +4419,14 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   const THEMES = ['light', 'christmas', 'dark'];
   const THEME_META = {
     light:     { icon: '☀️', label: 'ปกติ',      toast: 'เปลี่ยนเป็นโหมดปกติแล้ว' },
-    christmas: { icon: '🎄', label: 'คริสต์มาส', toast: 'เปิดธีม Christmas ASCII Edition แล้ว 🎄' },
+    christmas: { icon: '🎄', label: 'คริสต์มาส', toast: 'เปิดธีม Christmas Edition แล้ว 🎄' },
     dark:      { icon: '🌙', label: 'โหมดมืด',   toast: 'เปิดโหมดมืด (Dark Mode) แล้ว 🌙' }
   };
 
   const IG_URL = 'https://www.instagram.com/sllee.c/';
   const CREDIT_HTML = `
     <a href="${IG_URL}" target="_blank" rel="noopener noreferrer"
-       class="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-red-500 underline underline-offset-2 transition">
+       class="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-red-700 underline underline-offset-2 transition">
       Built by IG: @sllee.c
     </a>`;
 
@@ -4478,235 +4445,20 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
     return THEMES.includes(saved) ? saved : 'light';
   }
 
-  // =========================================================================
-  // Lightweight 3D Rotating ASCII Christmas Tree Engine (~15 FPS, Low CPU)
-  // =========================================================================
-  const asciiEngine = (() => {
-    let canvas, ctx;
-    let rafId = null;
-    let lastFrameTime = 0;
-    let angle = 0;
-    let points = [];
-    let snow = [];
-    let width = 0, height = 0;
-    const FRAME_INTERVAL = 66; // ~15 FPS (นุ่มนวลแต่กินเครื่องน้อยมาก)
-    const CODE_CHARS = '{}[]()<>/*+=-_#@%&xoa01;:~';
-    const ORNAMENT_COLORS = ['#ff4d5a', '#facc15', '#38bdf8', '#fb923c', '#ffffff'];
-
-    function buildScene() {
-      points = [];
-      // 1. ยอดดาว/โบว์เรืองแสงด้านบน (โทนชมพู-แดง-ทอง)
-      for (let i = 0; i < 42; i++) {
-        const a = (i / 42) * Math.PI * 2 * 3;
-        const t = i / 42;
-        const r = (1 - Math.abs(t - 0.5) * 1.8) * 0.14 + 0.02;
-        points.push({
-          x: Math.cos(a) * r,
-          y: -0.98 + t * 0.18,
-          z: Math.sin(a) * r,
-          type: 'star',
-          ch: i % 3 === 0 ? '@' : (i % 2 === 0 ? '*' : '#'),
-          color: i % 4 === 0 ? '#fde047' : '#fb7185'
-        });
-      }
-
-      // 2. ลำต้นทรงกรวยแบบมีชั้นกิ่ง (Tiered Cone) + ของตกแต่ง
-      const layers = 34;
-      for (let l = 0; l < layers; l++) {
-        const t = l / (layers - 1); // 0 บน -> 1 ล่าง
-        const y = -0.78 + t * 1.32;
-        // ทำหยักเป็นชั้นกิ่งไม้คริสต์มาส
-        const tierWave = 1 + 0.16 * Math.sin(t * Math.PI * 10);
-        const radius = (0.05 + t * 0.62) * tierWave;
-        const count = Math.max(6, Math.floor(radius * 38));
-
-        for (let k = 0; k < count; k++) {
-          const theta = (k / count) * Math.PI * 2 + l * 0.35;
-          const jitter = ((l * 17 + k * 31) % 10) * 0.004;
-          const isOrnament = ((l * 13 + k * 7) % 11 === 0) && l > 2;
-          points.push({
-            x: Math.cos(theta) * (radius + jitter),
-            y: y + ((k % 3) - 1) * 0.008,
-            z: Math.sin(theta) * (radius + jitter),
-            type: isOrnament ? 'ornament' : 'leaf',
-            ch: CODE_CHARS[(l * 7 + k * 3) % CODE_CHARS.length],
-            color: isOrnament ? ORNAMENT_COLORS[(l + k) % ORNAMENT_COLORS.length] : '#22c55e',
-            phase: (l + k) * 0.5
-          });
-        }
-      }
-
-      // 3. ลำต้นไม้ด้านล่าง (สีน้ำตาล/ส้มอุ่น)
-      for (let l = 0; l < 7; l++) {
-        const y = 0.56 + l * 0.036;
-        for (let k = 0; k < 10; k++) {
-          const theta = (k / 10) * Math.PI * 2;
-          points.push({
-            x: Math.cos(theta) * 0.095,
-            y: y,
-            z: Math.sin(theta) * 0.095,
-            type: 'trunk',
-            ch: l % 2 === 0 ? '|' : '#',
-            color: '#d97706'
-          });
-        }
-      }
-
-      // 4. กล่องของขวัญ 4 กล่องรอบโคนต้น
-      const gifts = [
-        { ox: -0.42, oz:  0.22, w: 0.16, h: 0.14, color: '#ef4444' },
-        { ox: -0.18, oz:  0.34, w: 0.14, h: 0.12, color: '#3b82f6' },
-        { ox:  0.24, oz:  0.28, w: 0.17, h: 0.15, color: '#22c55e' },
-        { ox:  0.46, oz: -0.10, w: 0.15, h: 0.13, color: '#eab308' }
-      ];
-      gifts.forEach((g, gi) => {
-        for (let dx = -1; dx <= 1; dx += 0.65) {
-          for (let dy = 0; dy <= 1; dy += 0.34) {
-            for (let dz = -1; dz <= 1; dz += 0.65) {
-              if (Math.abs(dx) < 0.5 && Math.abs(dz) < 0.5 && dy > 0 && dy < 1) continue;
-              points.push({
-                x: g.ox + dx * (g.w * 0.5),
-                y: 0.78 - dy * g.h,
-                z: g.oz + dz * (g.w * 0.5),
-                type: 'gift',
-                ch: (Math.abs(dx) < 0.2 || Math.abs(dz) < 0.2) ? '+' : 'w',
-                color: (Math.abs(dx) < 0.2 && dy > 0.6) ? '#fef08a' : g.color
-              });
-            }
-          }
-        }
-      });
-
-      // 5. หิมะ Parallax 3 ระดับความลึก (สไตล์ last_christmas.js)
-      snow = [];
-      for (let i = 0; i < 65; i++) {
-        const depth = (i % 3) + 1; // 1 = ไกล, 3 = ใกล้
-        snow.push({
-          x: Math.random(),
-          y: Math.random(),
-          depth,
-          ch: ['.', '+', '*'][depth - 1],
-          speed: 0.0012 + depth * 0.0009,
-          sway: Math.random() * Math.PI * 2
-        });
-      }
+  function buildSnowflakes() {
+    const layer = document.getElementById('v4SnowLayer');
+    if (!layer || layer.childElementCount > 0) return;
+    const symbols = ['❄', '•', '❅', '•'];
+    let html = '';
+    for (let i = 0; i < 18; i++) {
+      const left = ((i * 5.7) % 98).toFixed(1);
+      const dur = (9 + (i % 7) * 2.2).toFixed(1);
+      const delay = (-(i * 1.3)).toFixed(1);
+      const size = 9 + (i % 4) * 3;
+      html += `<span class="v4-flake" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">${symbols[i % symbols.length]}</span>`;
     }
-
-    function resize() {
-      if (!canvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // จำกัด DPR ไม่ให้มือถือทำงานหนัก
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function draw(now) {
-      rafId = requestAnimationFrame(draw);
-      if (now - lastFrameTime < FRAME_INTERVAL) return;
-      lastFrameTime = now;
-
-      ctx.clearRect(0, 0, width, height);
-
-      // หมุนช้าๆ สบายตา
-      angle += 0.014;
-      const cosA = Math.cos(angle);
-      const sinA = Math.sin(angle);
-      const scale = Math.min(width, height) * 0.44;
-      const cx = width * 0.5;
-      const cy = height * 0.53;
-      const fontSize = width < 640 ? 11 : 13;
-
-      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      // วาดหิมะ Parallax ด้านหลัง
-      for (let i = 0; i < snow.length; i++) {
-        const s = snow[i];
-        s.y += s.speed;
-        if (s.y > 1.02) { s.y = -0.02; s.x = Math.random(); }
-        const sx = (s.x + Math.sin(now * 0.0006 + s.sway) * 0.012 * s.depth) * width;
-        const sy = s.y * height;
-        ctx.fillStyle = s.depth === 3 ? 'rgba(226,232,240,0.48)' : (s.depth === 2 ? 'rgba(203,213,225,0.32)' : 'rgba(148,163,184,0.20)');
-        ctx.fillText(s.ch, sx, sy);
-      }
-
-      // คำนวณพิกัด 3D หลังหมุน แล้วเรียงลำดับจากหลังไปหน้า
-      const projected = new Array(points.length);
-      for (let i = 0; i < points.length; i++) {
-        const p = points[i];
-        const rx = p.x * cosA - p.z * sinA;
-        const rz = p.x * sinA + p.z * cosA;
-        const persp = 2.6 / (2.6 - rz);
-        projected[i] = {
-          sx: cx + rx * scale * persp,
-          sy: cy + p.y * scale * persp,
-          rz,
-          p
-        };
-      }
-      projected.sort((a, b) => a.rz - b.rz);
-
-      // วาดตัวอักษร ASCII
-      for (let i = 0; i < projected.length; i++) {
-        const item = projected[i];
-        const { p, rz, sx, sy } = item;
-        const depthAlpha = Math.max(0.22, Math.min(0.95, (rz + 0.85) * 0.65));
-
-        if (p.type === 'leaf') {
-          // ไล่เฉดเขียวเข้มด้านหลัง -> เขียวสดด้านหน้า
-          ctx.fillStyle = rz > 0.15
-            ? `rgba(74, 222, 128, ${depthAlpha})`
-            : (rz > -0.15 ? `rgba(34, 197, 94, ${depthAlpha})` : `rgba(21, 128, 61, ${depthAlpha})`);
-        } else if (p.type === 'ornament') {
-          const twinkle = 0.65 + 0.35 * Math.sin(now * 0.003 + p.phase);
-          ctx.globalAlpha = Math.min(1, depthAlpha * twinkle + 0.15);
-          ctx.fillStyle = p.color;
-        } else if (p.type === 'star') {
-          const pulse = 0.7 + 0.3 * Math.sin(now * 0.004);
-          ctx.globalAlpha = pulse;
-          ctx.fillStyle = p.color;
-        } else {
-          ctx.globalAlpha = depthAlpha;
-          ctx.fillStyle = p.color;
-        }
-
-        ctx.fillText(p.ch, sx, sy);
-        ctx.globalAlpha = 1;
-      }
-    }
-
-    function start() {
-      if (rafId !== null) return;
-      canvas = document.getElementById('v4AsciiBg');
-      if (!canvas) return;
-      ctx = canvas.getContext('2d');
-      if (!points.length) buildScene();
-      resize();
-      lastFrameTime = 0;
-      rafId = requestAnimationFrame(draw);
-    }
-
-    function stop() {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    }
-
-    window.addEventListener('resize', () => {
-      if (rafId !== null) resize();
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stop();
-      else if (getActiveTheme() === 'christmas') start();
-    });
-
-    return { start, stop };
-  })();
+    layer.innerHTML = html;
+  }
 
   function updateThemeButton(theme) {
     const btn = document.getElementById('v4ThemeBtn');
@@ -4721,12 +4473,10 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem(THEME_STORAGE_KEY, next);
     updateThemeButton(next);
-
-    if (next === 'christmas') asciiEngine.start();
-    else asciiEngine.stop();
-
+    if (next === 'christmas') buildSnowflakes();
     if (notify && typeof toast === 'function') toast(THEME_META[next].toast, 'info');
 
+    // ถ้าเปิดการ์ดสรุปผลค้างไว้ ให้เปลี่ยนหน้าตาการ์ดทันที
     const summaryModal = document.getElementById('summaryModal');
     if (summaryModal && !summaryModal.classList.contains('hidden')) {
       applySummaryCardTheme();
@@ -4741,10 +4491,12 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
 
   // === 1. อัปเกรด Navbar (ป้าย V4 + ปุ่มสลับธีม) ===
   function injectNavbarUpgrades() {
+    // อัปเดตป้าย V3 -> V4
     document.querySelectorAll('nav span').forEach(sp => {
       if (sp.textContent.trim() === 'V3') sp.textContent = 'V4';
     });
 
+    // เพิ่มปุ่มสลับธีมข้างปุ่มวิธีใช้งาน
     const helpBtn = document.querySelector('nav button[aria-label="วิธีใช้งาน"]');
     if (helpBtn && !document.getElementById('v4ThemeBtn')) {
       const btn = document.createElement('button');
@@ -4771,6 +4523,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
 
   // === 3. ใส่เครดิต "Built by IG: @sllee.c" ใน Footer ท้ายเว็บ + Footer การ์ดเข้าสู่ระบบ/สมัครบัญชี ===
   function injectCreatorCredits() {
+    // จุดที่ 1: Footer ท้ายเว็บ (ต่อจาก Disclaimer เดิม)
     const footer = document.querySelector('footer');
     if (footer && !document.getElementById('v4FooterCredit')) {
       const p = document.createElement('p');
@@ -4780,6 +4533,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       footer.appendChild(p);
     }
 
+    // จุดที่ 2: Footer ของการ์ดเข้าสู่ระบบ / สมัครบัญชี
     ['tbsStrictAuthModal', 'authModal'].forEach(modalId => {
       const card = document.querySelector(`#${modalId} > div`);
       if (card && !card.querySelector('.v4-auth-credit')) {
@@ -4813,11 +4567,13 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
     const barEl = document.getElementById('cardBar');
     const footerRight = footerSlab?.querySelector('span:last-child');
 
+    // เคลียร์หมวกซานต้าบนการ์ดก่อน
     avatarWrap?.querySelector('.v4-card-hat')?.remove();
     if (avatarWrap) avatarWrap.style.position = 'relative';
 
     if (theme === 'christmas') {
-      card.style.background = 'linear-gradient(160deg, #166534 0%, #14532d 55%, #091d12 100%)';
+      // โทนคริสต์มาส: เขียวสน + แดงเบอร์รี + ทอง
+      card.style.background = 'linear-gradient(160deg, #166534 0%, #14532d 55%, #0f3d21 100%)';
       card.style.borderTop = '3px solid #facc15';
       card.style.borderLeft = '3px solid #facc15';
       card.style.borderRight = '3px solid #991b1b';
@@ -4827,9 +4583,12 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       if (topBadge) { topBadge.textContent = 'TBS 2566 🎄'; topBadge.style.backgroundColor = '#fffdf9'; topBadge.style.color = '#b91c1c'; }
       if (rankBadge) rankBadge.style.color = '#fde047';
 
-      if (heroPlate) { heroPlate.style.backgroundColor = '#991b1b'; heroPlate.style.borderColor = '#facc15'; }
+      if (heroPlate) {
+        heroPlate.style.backgroundColor = '#991b1b';
+        heroPlate.style.borderColor = '#facc15';
+      }
       if (avatarWrap) {
-        avatarWrap.style.backgroundColor = '#0c1f14';
+        avatarWrap.style.backgroundColor = '#14532d';
         avatarWrap.style.borderColor = '#facc15';
         const hat = document.createElement('div');
         hat.className = 'v4-card-hat';
@@ -4850,6 +4609,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       if (footerRight) { footerRight.textContent = 'GradSure • @sllee.c'; footerRight.style.color = '#ffffff'; }
 
     } else if (theme === 'dark') {
+      // โหมดมืด: Obsidian + Neon Lime
       card.style.background = 'linear-gradient(160deg, #181b22 0%, #0f1115 100%)';
       card.style.borderTop = '3px solid #334155';
       card.style.borderLeft = '3px solid #334155';
@@ -4860,7 +4620,10 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       if (topBadge) { topBadge.textContent = 'TBS 2566 🌙'; topBadge.style.backgroundColor = '#9fe870'; topBadge.style.color = '#0e0f0c'; }
       if (rankBadge) rankBadge.style.color = '#9fe870';
 
-      if (heroPlate) { heroPlate.style.backgroundColor = '#1f2430'; heroPlate.style.borderColor = '#334155'; }
+      if (heroPlate) {
+        heroPlate.style.backgroundColor = '#1f2430';
+        heroPlate.style.borderColor = '#334155';
+      }
       if (avatarWrap) { avatarWrap.style.backgroundColor = '#0f1115'; avatarWrap.style.borderColor = '#9fe870'; }
       if (personaEl) { personaEl.style.backgroundColor = '#9fe870'; personaEl.style.color = '#0e0f0c'; }
       if (trackEl) trackEl.style.color = '#cbd5e1';
@@ -4875,6 +4638,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       if (footerRight) { footerRight.textContent = 'GradSure • @sllee.c'; footerRight.style.color = '#9fe870'; }
 
     } else {
+      // โหมดปกติ: คืนค่าสไตล์ Nintendo 2001 เดิม + เครดิตท้ายการ์ด
       card.style.background = '#7a8aba';
       card.style.borderTop = '3px solid #9fbee7';
       card.style.borderLeft = '3px solid #9fbee7';
@@ -4901,6 +4665,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
     }
   }
 
+  // ผูกเข้ากับฟังก์ชันเปิดการ์ดสรุปผลเดิม
   if (typeof window.openSummaryCard === 'function') {
     const _origOpenSummaryCard = window.openSummaryCard;
     window.openSummaryCard = function () {
@@ -4909,6 +4674,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
     };
   }
 
+  // เริ่มทำงานทันทีเมื่อโหลดหน้า
   function initV4() {
     injectNavbarUpgrades();
     attachSantaHatToFab();
