@@ -3876,7 +3876,8 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
 })();
 </script>
 <script>
-// === Recommended Plan V4.0 (Smart Year-Based Priority + Hard Conflict Rules + Core/GenEd/EL Balancing) ===
+<script>
+// === Recommended Plan V4.0.1 (No Faculty_Elec + Real Section Clash Checker + Smart Year Priority) ===
 (function () {
   const CORE_5_GROUP = ['IS201', 'MK201', 'OM201', 'HR201', 'FN201'];
   const CONFLICT_PAIRS = [
@@ -3895,6 +3896,56 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
 
   function isELCourse(code) {
     return /^EL\d+/i.test(String(code || '').trim());
+  }
+
+  // เช็กว่าชุดรายวิชาในเทอมนี้ สามารถจัดเลือก Section ให้เวลาเรียนไม่ชนกันได้หรือไม่
+  function canFitInTimetable(courseCodes, termCode) {
+    if (!Array.isArray(state.sections) || !state.sections.length) return true;
+    const termNum = termCode === 'T1' ? '1' : (termCode === 'T2' ? '2' : 'S');
+    if (termNum === 'S') return true;
+
+    // ดึงเฉพาะวิชาที่มีข้อมูลวัน-เวลาเรียนในเทอมนั้น
+    const courseSecList = [];
+    for (const code of courseCodes) {
+      const secs = state.sections.filter(s => {
+        if (String(s.Course_Code || '').toUpperCase() !== String(code || '').toUpperCase()) return false;
+        const t = String(s.Term || '1').trim();
+        if (!(t === termNum || t.startsWith(termNum + '/'))) return false;
+        return normalizeDay(s.Day) && parseTimeToMin(s.Start_Time) !== null && parseTimeToMin(s.End_Time) !== null;
+      });
+      if (secs.length > 0) {
+        courseSecList.push({ code, secs });
+      }
+    }
+
+    if (courseSecList.length <= 1) return true;
+
+    // เรียงวิชาที่มีเซคน้อยสุดขึ้นก่อน เพื่อให้เช็กไวที่สุด
+    courseSecList.sort((a, b) => a.secs.length - b.secs.length);
+
+    const chosen = [];
+    function backtrack(idx) {
+      if (idx === courseSecList.length) return true;
+      const { secs } = courseSecList[idx];
+      for (let i = 0; i < secs.length; i++) {
+        const cand = secs[i];
+        let clash = false;
+        for (let j = 0; j < chosen.length; j++) {
+          if (checkTimeOverlap(cand, chosen[j])) {
+            clash = true;
+            break;
+          }
+        }
+        if (!clash) {
+          chosen.push(cand);
+          if (backtrack(idx + 1)) return true;
+          chosen.pop();
+        }
+      }
+      return false;
+    }
+
+    return backtrack(0);
   }
 
   window.applyRecommendedPlan = function () {
@@ -3965,19 +4016,20 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
     const targetSems = BASE_SEMESTERS.filter((s, idx) => idx > curIdx && idx <= endIdx && (needSummer || !s.endsWith('S')));
     const lastTwoRegSems = regularSems.slice(-2);
 
+    // ตัด Faculty_Elec (วิชากลางคณะ เช่น BA322) ออกจาก Pool ทันที 100%
     let pool = getFilteredCourses().filter(c => {
       if (isCoursePassed(c.Course_Code)) return false;
+      if (c.Category === 'Faculty_Elec') return false;
       const b = classifyBucket(c);
       if (remByBucket[b] <= 0) return false;
       if (b === 'MinorElec' && minorRule && minorRule.mode === 'FIXED_POOL') {
         const allowed = new Set([...minorRule.reqCodes, ...minorRule.elecCodes]);
         if (!allowed.has(c.Course_Code)) return false;
       }
-      if (c.Category === 'Faculty_Elec' && b === 'MinorElec' && state.minor !== 'NONE') return false;
       return true;
     });
 
-    // คำนวณ Unlock Score (วิชาที่เป็นตัวต่อให้วิชาอื่นเยอะ)
+    // คำนวณ Unlock Score
     const directChildren = {};
     pool.forEach(c => {
       String(c.Prerequisites || '').split(/[,;]/).map(s => s.trim()).filter(Boolean).forEach(p => {
@@ -4004,23 +4056,18 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       return majorElecRule.groups.find(g => g.codes.includes(c.Course_Code)) || null;
     };
 
-    // === 1. กฎเหล็ก (Hard Constraints) ===
-    const isEligible = (c, semCodes, semInfo, allow41X, allowFacultyElec) => {
+    // === 1. กฎเหล็ก (Hard Constraints + เช็กเวลาเรียนชน) ===
+    const isEligible = (c, semCodes, semInfo, allow41X) => {
       const code = String(c.Course_Code || '').toUpperCase();
       const b = classifyBucket(c);
       const isSummer = semInfo.term === 'S';
 
-      // ซัมเมอร์ลงเฉพาะ GenEd และห้ามลง AC201 ในซัมเมอร์
+      if (c.Category === 'Faculty_Elec') return false;
       if (isSummer && b !== 'GenEd') return false;
       if (code === 'AC201' && isSummer) return false;
 
       if (remByBucket[b] <= 0) return false;
       if (!allow41X && is41XCourse(code)) return false;
-
-      // วิชากลางคณะ / นอกคณะ ห้ามลงปี 1-2 และเอาไว้ทางเลือกสุดท้ายเท่านั้น
-      if (c.Category === 'Faculty_Elec') {
-        if (semInfo.year <= 2 || !allowFacultyElec) return false;
-      }
 
       // ห้ามลงคู่วิชายากในเทอมเดียวกัน (EC213-EC214, BA201-BA202)
       for (const [c1, c2] of CONFLICT_PAIRS) {
@@ -4028,7 +4075,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
         if (code === c2 && semCodes.includes(c1)) return false;
       }
 
-      // คุมโควตาวิชาแกนร่วมต่อเทอม: กลุ่ม 5 ตัว (IS/MK/OM/HR/FN 201) ไม่เกิน 3 ตัว, แกนร่วมทั้งหมดไม่เกิน 5 ตัว
+      // คุมโควตาวิชาแกนร่วมต่อเทอม
       if (CORE_5_GROUP.includes(code)) {
         const core5Cnt = semCodes.filter(x => CORE_5_GROUP.includes(x)).length;
         if (core5Cnt >= 3) return false;
@@ -4052,6 +4099,9 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       if (excl.some(e => plannedAll.has(e))) return false;
       if (typeof INTERNSHIP_CODES !== 'undefined' && INTERNSHIP_CODES.includes(code) && semCodes.length > 0) return false;
 
+      // เช็กเวลาเรียนชนจากข้อมูล Section จริงของเทอมนั้น
+      if (!canFitInTimetable([...semCodes, code], semInfo.term)) return false;
+
       return true;
     };
 
@@ -4062,30 +4112,22 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       const { year, term } = semInfo;
       let score = 0;
 
-      // กฎเฉพาะรายวิชา
-      if (code === 'AC201' && (term === 'T1' || term === 'T2')) {
-        score += (year === 1 ? 150 : 120);
-      }
+      if (code === 'AC201' && (term === 'T1' || term === 'T2')) score += (year === 1 ? 150 : 120);
       if (code === 'LAS101') {
         if (year === 1 && term === 'T2') score += 160;
-        else if (year === 1 && term === 'T1') score -= 40; // รอไปลงปี 1 เทอม 2 ก่อน
+        else if (year === 1 && term === 'T1') score -= 40;
         else score += 90;
       }
-      if (code === 'EL105') {
-        score += (year === 1 ? 140 : 80);
-      }
+      if (code === 'EL105') score += (year === 1 ? 140 : 80);
 
-      // กลุ่มแกนร่วม 5 ตัว (ดันจบภายในปี 2)
       if (CORE_5_GROUP.includes(code)) {
         if (year === 1) score += 120;
-        else if (year === 2) score += 135; // เร่งเก็บตกให้จบภายในปี 2
+        else if (year === 2) score += 135;
         else score += 95;
       }
 
-      // วิชาศึกษาทั่วไป (GenEd): Priority หลักในปี 1 พอๆ กับกลุ่มแกน 5 ตัว
       if (b === 'GenEd') {
         if (isELCourse(code) && code !== 'EL105') {
-          // รหัส EL อื่นๆ กระจายปี 1-3 เน้นปี 2-3
           if (year === 2 || year === 3) score += 105;
           else if (year === 1) score += 45;
           else score += 60;
@@ -4096,12 +4138,10 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
         }
       }
 
-      // แกนร่วมบังคับตัวอื่น
       if (b === 'Core' && !CORE_5_GROUP.includes(code) && code !== 'AC201') {
         score += (year <= 2 ? 95 : 80);
       }
 
-      // วิชาเอกและวิชาโท (เน้นปี 2 ขึ้นไป)
       if (b === 'Major') {
         score += (year >= 2 ? 115 : 55);
         if (c.Category === 'Major_Core') score += 20;
@@ -4111,13 +4151,9 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
         if (isMinorReq(c)) score += 20;
       }
 
-      // ตัวต่อสำคัญ & Bottleneck
       score += (unlockScore[code] || 0) * 12;
       if (String(c.Is_Bottleneck).toUpperCase() === 'TRUE') score += 15;
-
-      // ดันรหัส 41X ไว้ท้าย และกดวิชากลางคณะ/นอกคณะไว้ล่างสุด
       if (is41XCourse(code)) score -= 80;
-      if (c.Category === 'Faculty_Elec') score -= 300;
 
       return score;
     };
@@ -4162,8 +4198,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
         pool = pool.filter(x => x.Course_Code !== c.Course_Code);
       };
 
-      // วนหยิบวิชาทีละตัวตามคะแนนสูงสุดของเทอมนั้น (รอบปกติ -> รอบปลดล็อก 41X -> รอบทางเลือกสุดท้าย Faculty_Elec)
-      const tryFill = (allow41X, allowExceedMajorMinor, allowFacultyElec) => {
+      const tryFill = (allow41X, allowExceedMajorMinor) => {
         let picked = true;
         while (picked && semCr < semLimitCr) {
           picked = false;
@@ -4171,7 +4206,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
             .filter(c => {
               const b = classifyBucket(c);
               if (!allowExceedMajorMinor && (b === 'Major' || b === 'MinorElec') && semCount[b] >= baseCaps[b]) return false;
-              return isEligible(c, newPlan[sem], semInfo, allow41X, allowFacultyElec) && (semCr + Number(c.Credits || 3) <= semLimitCr);
+              return isEligible(c, newPlan[sem], semInfo, allow41X) && (semCr + Number(c.Credits || 3) <= semLimitCr);
             })
             .sort((a, b) => getCourseScore(b, semInfo, semCount) - getCourseScore(a, semInfo, semCount) || String(a.Course_Code).localeCompare(String(b.Course_Code)));
 
@@ -4182,9 +4217,8 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
         }
       };
 
-      tryFill(isLateTerm, false, false);
-      if (!isSummer && semCr < semLimitCr) tryFill(true, true, false);
-      if (!isSummer && semCr < semLimitCr && semInfo.year >= 3) tryFill(true, true, true);
+      tryFill(isLateTerm, false);
+      if (!isSummer && semCr < semLimitCr) tryFill(true, true);
 
       if (newPlan[sem].length > 0) {
         if (isSummer) usedSummerSems++; else usedRegSems++;
@@ -4200,13 +4234,13 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
 
     const avgCr = usedRegSems ? (totalPlannedCr / usedRegSems).toFixed(1) : '0';
     const remFacultyCr = remByBucket.Major + remByBucket.MinorElec + remByBucket.Core;
-    let adviceMsg = `จัดแผน V4 ตามเป้าจบ ${targetY} ปี (เฉลี่ย ${avgCr} นก./เทอม${usedSummerSems ? ` + ซัมเมอร์ ${usedSummerSems} เทอม เฉพาะ GenEd` : ''})`;
+    let adviceMsg = `จัดแผน V4.0.1 ตามเป้าจบ ${targetY} ปี (เฉลี่ย ${avgCr} นก./เทอม${usedSummerSems ? ` + ซัมเมอร์ ${usedSummerSems} เทอม เฉพาะ GenEd` : ''})`;
 
     if (remFacultyCr > 0) {
       const nextY = Math.min(5, targetY + 0.5);
       adviceMsg += ` • ⚠️ เหลือวิชาเอก/โท/แกนอีก ${remFacultyCr} นก. แนะนำขยายเป้าเป็น ${nextY} ปี หรือเช็กวิชาที่เปิดจริงใน REG TU`;
     } else {
-      adviceMsg += ' • แยกคู่วิชายาก (EC213/214, BA201/202) และบาลานซ์แกนร่วม/GenEd/EL ตามชั้นปีให้แล้ว';
+      adviceMsg += ' • เช็กเวลาเรียนไม่ชนกัน ตัดวิชากลางคณะ และแยกคู่วิชายาก (EC213/214, BA201/202) ให้แล้ว';
     }
 
     const adviceEl = document.getElementById('aiAdviceText');
@@ -4218,7 +4252,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
 
     saveLocalState();
     renderAll();
-    toast(remFacultyCr > 0 ? `จัดแผนแล้ว (เหลือวิชาคณะ ${remFacultyCr} นก. แนะนำขยายเป้า)` : `จัดแผนแนะนำ V4 ตามเป้า ${targetY} ปี เรียบร้อย!`, remFacultyCr > 0 ? 'info' : 'success');
+    toast(remFacultyCr > 0 ? `จัดแผนแล้ว (เหลือวิชาคณะ ${remFacultyCr} นก. แนะนำขยายเป้า)` : `จัดแผนแนะนำ V4.0.1 เรียบร้อย! (เช็กเวลาไม่ชนแล้ว)`, remFacultyCr > 0 ? 'info' : 'success');
 
     setTimeout(() => {
       const grid = document.getElementById('semestersGrid');
