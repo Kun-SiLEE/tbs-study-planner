@@ -4758,5 +4758,113 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   }
 })();
 </script>
+<!-- === GradSure V4.0.2: Mobile UI Hotfix & Timetable UX Polish === -->
+<style>
+  /* 1. ซ่อนปุ่ม ? (วิธีใช้งาน) บน Navbar เพราะซ้ำซ้อนกับปุ่มช่วยเหลือลอย */
+  nav button[aria-label="วิธีใช้งาน"] {
+    display: none !important;
+  }
+
+  /* 2. แก้ปุ่ม "เข้าสู่ระบบ" และปุ่มบน Navbar ไม่ให้ตัดขึ้นบรรทัดใหม่บนมือถือ */
+  nav #navAuthBtn,
+  nav #navShareBtn,
+  nav #v4ThemeBtn {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  @media (max-width: 639px) {
+    nav #navAuthBtn {
+      padding-left: 0.75rem !important;
+      padding-right: 0.75rem !important;
+      font-size: 12px !important;
+    }
+  }
+
+  /* 3. ปรับลำดับชั้นปุ่ม "ช่วยเหลือ ?" ให้อยู่ใต้ Modal (z-50) ไม่บังปุ่มปิดการ์ดสรุปผล */
+  #tbsHelpFabWrap {
+    z-index: 40 !important;
+  }
+</style>
+
+<script>
+(function () {
+  // ฟังก์ชันลบวิชาออกจากตารางเรียนเทอมปัจจุบันเมื่อกดที่กล่องวิชา
+  window.v4RemoveTimetableCourse = function (code) {
+    if (typeof getCurrentTTSections !== 'function') return;
+    const map = getCurrentTTSections();
+    if (!map[code]) return;
+    delete map[code];
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof renderTimetable === 'function') renderTimetable();
+    if (typeof toast === 'function') toast(`นำวิชา ${code} ออกจากตารางเรียนแล้ว`, 'info');
+  };
+
+  // อัปเกรดการวาดตารางเรียนรายสัปดาห์: แสดงเลข Sec + ชื่ออาจารย์ + กดที่กล่องเพื่อลบได้ทันที
+  if (typeof window.renderTimetable === 'function') {
+    const _prevRenderTTV402 = window.renderTimetable;
+    window.renderTimetable = function () {
+      _prevRenderTTV402.apply(this, arguments);
+
+      const ttEl = document.getElementById('visualTimetable');
+      if (!ttEl || typeof getCurrentTTSections !== 'function') return;
+
+      const selectedMap = getCurrentTTSections();
+      const chosenList = Object.values(selectedMap);
+      const days = [
+        { id: 'Mon', label: 'จันทร์' },
+        { id: 'Tue', label: 'อังคาร' },
+        { id: 'Wed', label: 'พุธ' },
+        { id: 'Thu', label: 'พฤหัสฯ' },
+        { id: 'Fri', label: 'ศุกร์' },
+        { id: 'Sat', label: 'เสาร์' },
+        { id: 'Sun', label: 'อาทิตย์' }
+      ];
+      const startMin = 8 * 60;
+      const totalMin = 11.5 * 60;
+      const colors = ['bg-red-600', 'bg-blue-600', 'bg-emerald-600', 'bg-purple-600', 'bg-amber-600', 'bg-pink-600', 'bg-indigo-600'];
+      const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+
+      let gridHtml = `<div class="flex text-[11px] text-slate-400 pl-16 mb-1">${hours.map(h => `<div class="flex-1 border-l border-slate-200 pl-1">${h}:00</div>`).join('')}</div><div class="space-y-1.5">`;
+
+      days.forEach(d => {
+        const blocks = chosenList.filter(s => normalizeDay(s.Day) === d.id).map(s => {
+          const sM = parseTimeToMin(s.Start_Time);
+          const eM = parseTimeToMin(s.End_Time);
+          if (sM === null || eM === null) return '';
+
+          const leftPct = Math.max(0, ((sM - startMin) / totalMin) * 100);
+          const widthPct = Math.min(100 - leftPct, ((eM - sM) / totalMin) * 100);
+          const secNo = (typeof getSecNo === 'function') ? getSecNo(s) : (s.Section_No || s.Section || 'Custom');
+          const inst = s.Instructor ? String(s.Instructor).trim() : '';
+          const safeCode = String(s.Course_Code || '').replace(/'/g, "\\'");
+          const colorCls = colors[chosenList.indexOf(s) % colors.length];
+
+          return `
+            <button type="button"
+              onclick="v4RemoveTimetableCourse('${safeCode}')"
+              title="แตะเพื่อนำ ${s.Course_Code} (Sec ${secNo})${inst ? ' • ' + inst : ''} ออกจากตาราง"
+              style="left:${leftPct}%; width:${widthPct}%;"
+              class="group absolute top-1 bottom-1 ${colorCls} hover:brightness-95 active:scale-[0.98] text-white text-left rounded-md px-1.5 py-0.5 leading-tight overflow-hidden flex flex-col justify-center cursor-pointer transition">
+              <div class="flex items-center justify-between gap-1 w-full">
+                <span class="font-bold text-[11px] truncate">${s.Course_Code} <span class="font-normal opacity-90 text-[10px]">Sec ${secNo}</span></span>
+                <span class="text-[10px] opacity-75 group-hover:opacity-100 shrink-0 leading-none">✕</span>
+              </div>
+              <span class="opacity-90 text-[10px] truncate w-full">${s.Start_Time}-${s.End_Time}</span>
+              ${inst ? `<span class="opacity-85 text-[9.5px] truncate w-full">${inst}</span>` : ''}
+            </button>`;
+        }).join('');
+
+        gridHtml += `
+          <div class="flex items-center h-16 bg-slate-50 rounded-lg border border-slate-200">
+            <div class="w-16 text-xs font-semibold text-slate-600 text-center border-r border-slate-200">${d.label}</div>
+            <div class="flex-1 relative h-full">${blocks}</div>
+          </div>`;
+      });
+
+      ttEl.innerHTML = gridHtml + '</div>';
+    };
+  }
+})();
+</script>
 </body>
 </html>
