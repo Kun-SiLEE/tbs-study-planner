@@ -6100,5 +6100,55 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   };
 })();
 </script>
+<!-- === GradSure V4.1.3: Allow Reviewing Added Free/Extra Electives === -->
+<script>
+(function () {
+  function normReviewCode(x) {
+    return String(x || '').trim().split(/\s+/)[0].replace(/\s+/g, '').toUpperCase();
+  }
+
+  // เช็กว่าวิชานี้ถูกติ๊กผ่าน หรือถูกกรอกไว้ในช่องวิชาเลือกเสรี / วิชาเสริมในแท็บ 1 หรือไม่
+  window.v41CanReviewCourse = function (code) {
+    if (typeof isCoursePassed === 'function' && isCoursePassed(code)) return true;
+    const target = normReviewCode(code);
+    if (!target) return false;
+    const extras = [
+      ...(state.freeElectives || []),
+      ...(state.genEdExtra || []),
+      ...(state.mkMinorExtra || [])
+    ];
+    return extras.some(item => normReviewCode(item.code) === target);
+  };
+
+  // 1. ปลดล็อกฟอร์มตอนเปิดหน้าต่างรีวิว
+  if (typeof window.openReviewModal === 'function') {
+    const _prevOpenRev = window.openReviewModal;
+    window.openReviewModal = function (code) {
+      _prevOpenRev.apply(this, arguments);
+      const canWrite = window.v41CanReviewCourse(code);
+      document.getElementById('v41VerifiedLockBox')?.classList.toggle('hidden', canWrite);
+      document.getElementById('v41ReviewFormWrap')?.classList.toggle('hidden', !canWrite);
+    };
+  }
+
+  // 2. ปลดล็อกตอนกดปุ่มส่งรีวิว (ผ่านตัวเช็กสิทธิ์เดิมโดยไม่กระทบหน่วยกิต)
+  if (typeof window.submitCourseReview === 'function') {
+    const _prevSubmitRev = window.submitCourseReview;
+    window.submitCourseReview = async function () {
+      const code = state.activeReviewCode;
+      const isExtra = !isCoursePassed(code) && window.v41CanReviewCourse(code);
+      if (!isExtra) return _prevSubmitRev.apply(this, arguments);
+
+      const _origIsPassed = window.isCoursePassed;
+      window.isCoursePassed = (c) => normReviewCode(c) === normReviewCode(code) ? true : _origIsPassed(c);
+      try {
+        return await _prevSubmitRev.apply(this, arguments);
+      } finally {
+        window.isCoursePassed = _origIsPassed;
+      }
+    };
+  }
+})();
+</script>
 </body>
 </html>
