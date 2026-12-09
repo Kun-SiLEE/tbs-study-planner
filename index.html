@@ -7760,5 +7760,671 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   }
 })();
 </script>
+<!-- === GradSure V4.4: Major Prerequisite Tree Map (Top-Down GitHub Actions Style) + Workload Meter === -->
+<style>
+  /* ผัง Tree Map สไตล์ GitHub Actions Dark Canvas */
+  #v44TreeViewport {
+    background-color: #0d1117;
+    background-image: radial-gradient(#21262d 1px, transparent 1px);
+    background-size: 18px 18px;
+    position: relative;
+    overflow: auto;
+    cursor: grab;
+    -webkit-overflow-scrolling: touch;
+  }
+  #v44TreeViewport:active {
+    cursor: grabbing;
+  }
+  .v44-node {
+    position: absolute;
+    background: #161b22;
+    border: 1.5px solid #30363d;
+    border-radius: 10px;
+    color: #e6edf3;
+    transition: border-color 0.18s, box-shadow 0.18s, opacity 0.18s, transform 0.15s;
+    cursor: pointer;
+    user-select: none;
+  }
+  .v44-node:hover {
+    border-color: #8b949e;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+  .v44-node.is-ext {
+    background: #131922;
+    border-style: dashed;
+    border-color: #484f58;
+  }
+  .v44-node.is-selected {
+    border-color: #58a6ff !important;
+    box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.4), 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+    z-index: 15 !important;
+  }
+  .v44-node.is-upstream {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 1.5px rgba(56, 189, 248, 0.35) !important;
+    z-index: 12 !important;
+  }
+  .v44-node.is-downstream {
+    border-color: #f85149 !important;
+    box-shadow: 0 0 0 1.5px rgba(248, 81, 73, 0.4) !important;
+    z-index: 12 !important;
+  }
+  .v44-node.is-dimmed {
+    opacity: 0.22;
+  }
+  .v44-edge {
+    fill: none;
+    stroke: #484f58;
+    stroke-width: 1.8;
+    transition: stroke 0.18s, stroke-width 0.18s, opacity 0.18s;
+  }
+  .v44-edge.is-upstream {
+    stroke: #38bdf8;
+    stroke-width: 2.5;
+  }
+  .v44-edge.is-downstream {
+    stroke: #f85149;
+    stroke-width: 2.5;
+  }
+  .v44-edge.is-dimmed {
+    opacity: 0.15;
+  }
+  .v44-port {
+    fill: #0d1117;
+    stroke: #6e7681;
+    stroke-width: 2;
+    transition: stroke 0.18s, opacity 0.18s;
+  }
+  .v44-port.is-upstream { stroke: #38bdf8; }
+  .v44-port.is-downstream { stroke: #f85149; }
+  .v44-port.is-dimmed { opacity: 0.15; }
+</style>
+
+<script>
+(function () {
+  const normCode = x => String(x || '').replace(/\s+/g, '').toUpperCase();
+  const escHtml = str => String(str || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  let v44Zoom = 1;
+  let v44SelectedCode = null;
+  let v44GraphCache = null;
+
+  function parsePrereqs(str) {
+    return String(str || '').split(/[,;]/).map(normCode).filter(Boolean);
+  }
+
+  // === 1. สร้างข้อมูลกราฟสายตัวต่อ (เฉพาะวิชาเอก + ตัวต่อที่เกี่ยวข้อง) ===
+  function buildMajorTreeGraph() {
+    const allCourses = (typeof getAllCourses === 'function') ? getAllCourses() : (state.courses || []);
+    const courseByCode = new Map();
+    allCourses.forEach(c => courseByCode.set(normCode(c.Course_Code), c));
+
+    const majorCode = String(state.major || 'MK').toUpperCase();
+    const majorCourses = allCourses.filter(c => {
+      const owner = String(c.Track_Owner || '').toUpperCase();
+      return owner === majorCode && (c.Category === 'Major_Core' || c.Category === 'Major_Elec');
+    });
+
+    const nodeMap = new Map(); // code -> { code, course, isExternal, parents: Set, children: Set }
+
+    function ensureNode(code, isExternal = false) {
+      const key = normCode(code);
+      if (!key) return null;
+      if (!nodeMap.has(key)) {
+        const cObj = courseByCode.get(key) || {
+          Course_Code: key,
+          Course_Name_TH: 'วิชาตัวต่อ',
+          Credits: 3,
+          Category: 'Core',
+          Track_Owner: 'ALL',
+          Prerequisites: ''
+        };
+        nodeMap.set(key, {
+          code: key,
+          course: cObj,
+          isExternal,
+          parents: new Set(),
+          children: new Set()
+        });
+      } else if (!isExternal) {
+        nodeMap.get(key).isExternal = false;
+      }
+      return nodeMap.get(key);
+    }
+
+    // ใส่กลุ่มวิชาเอกก่อน แล้วไล่เก็บ Prerequisite ย้อนขึ้นไปจนถึงต้นน้ำ (รวมวิชาแกน/GenEd)
+    const queue = [];
+    majorCourses.forEach(c => {
+      const n = ensureNode(c.Course_Code, false);
+      if (n) queue.push(n.code);
+    });
+
+    const traced = new Set();
+    while (queue.length) {
+      const code = queue.shift();
+      if (traced.has(code)) continue;
+      traced.add(code);
+
+      const node = nodeMap.get(code);
+      const prereqs = parsePrereqs(node.course.Prerequisites);
+      prereqs.forEach(pCode => {
+        const pCourse = courseByCode.get(pCode);
+        const pOwner = pCourse ? String(pCourse.Track_Owner || '').toUpperCase() : 'ALL';
+        const isExt = !(pOwner === majorCode && (pCourse?.Category === 'Major_Core' || pCourse?.Category === 'Major_Elec'));
+        const pNode = ensureNode(pCode, isExt);
+        if (pNode && pNode.code !== node.code) {
+          node.parents.add(pNode.code);
+          pNode.children.add(node.code);
+          if (!traced.has(pNode.code)) queue.push(pNode.code);
+        }
+      });
+    }
+
+    // แยกวิชาที่มีสายโยง (Tree) ออกจากวิชาเอกเดี่ยวๆ ที่ไม่มีตัวต่อ (Standalone)
+    const connectedNodes = [];
+    const standaloneNodes = [];
+    nodeMap.forEach(n => {
+      if (n.parents.size > 0 || n.children.size > 0) connectedNodes.push(n);
+      else if (!n.isExternal) standaloneNodes.push(n);
+    });
+
+    // คำนวณชั้น (Layer) จากบนลงล่างแบบกัน Cycle
+    const layerMemo = new Map();
+    function getLayer(code, visiting = new Set()) {
+      if (layerMemo.has(code)) return layerMemo.get(code);
+      if (visiting.has(code)) return 0;
+      visiting.add(code);
+      const node = nodeMap.get(code);
+      let maxP = -1;
+      node.parents.forEach(p => {
+        maxP = Math.max(maxP, getLayer(p, visiting));
+      });
+      visiting.delete(code);
+      const layer = maxP + 1;
+      layerMemo.set(code, layer);
+      return layer;
+    }
+
+    const layers = [];
+    connectedNodes.forEach(n => {
+      const l = getLayer(n.code);
+      n.layer = l;
+      if (!layers[l]) layers[l] = [];
+      layers[l].push(n);
+    });
+
+    // จัดตำแหน่ง X, Y (Top-Down) และเรียงตามค่าเฉลี่ย X ของตัวแม่เพื่อลดเส้นตัดกัน
+    const NODE_W = 216;
+    const NODE_H = 66;
+    const GAP_X = 28;
+    const GAP_Y = 66;
+    const PAD_X = 36;
+    const PAD_Y = 32;
+
+    const maxCols = Math.max(1, ...layers.map(row => (row ? row.length : 0)));
+    const canvasW = Math.max(680, maxCols * NODE_W + (maxCols - 1) * GAP_X + PAD_X * 2);
+    const canvasH = Math.max(280, layers.length * NODE_H + Math.max(0, layers.length - 1) * GAP_Y + PAD_Y * 2);
+
+    layers.forEach((row, lIdx) => {
+      if (!row || !row.length) return;
+      if (lIdx === 0) {
+        row.sort((a, b) => (b.children.size - a.children.size) || a.code.localeCompare(b.code));
+      } else {
+        row.sort((a, b) => {
+          const avgX = n => {
+            const ps = Array.from(n.parents).map(p => nodeMap.get(p)?.x).filter(v => typeof v === 'number');
+            return ps.length ? ps.reduce((s, v) => s + v, 0) / ps.length : 0;
+          };
+          return (avgX(a) - avgX(b)) || a.code.localeCompare(b.code);
+        });
+      }
+      const rowW = row.length * NODE_W + (row.length - 1) * GAP_X;
+      const startX = (canvasW - rowW) / 2;
+      const y = PAD_Y + lIdx * (NODE_H + GAP_Y);
+      row.forEach((n, i) => {
+        n.x = startX + i * (NODE_W + GAP_X);
+        n.y = y;
+      });
+    });
+
+    const edges = [];
+    connectedNodes.forEach(n => {
+      n.children.forEach(chCode => {
+        const ch = nodeMap.get(chCode);
+        if (ch) edges.push({ from: n, to: ch });
+      });
+    });
+
+    standaloneNodes.sort((a, b) => a.code.localeCompare(b.code));
+
+    return { nodeMap, connectedNodes, standaloneNodes, edges, canvasW, canvasH, NODE_W, NODE_H };
+  }
+
+  function getNodeStatus(node) {
+    const code = node.code;
+    if (typeof isCoursePassed === 'function' && isCoursePassed(code)) return 'PASS';
+    const plan = (state.plans && state.plans[state.activePlan]) || {};
+    const plannedAll = new Set(Object.values(plan).flat().map(normCode));
+    if (plannedAll.has(code)) return 'PLANNED';
+    const prereqs = parsePrereqs(node.course.Prerequisites);
+    const missing = prereqs.filter(p => !(typeof isCoursePassed === 'function' && isCoursePassed(p)));
+    return missing.length ? 'LOCKED' : 'READY';
+  }
+
+  function getStatusIconSVG(status) {
+    if (status === 'PASS') {
+      return `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="7" fill="#238636"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    if (status === 'PLANNED') {
+      return `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="7" fill="#1f6feb"/><circle cx="8" cy="8" r="2.8" fill="#ffffff"/></svg>`;
+    }
+    if (status === 'LOCKED') {
+      return `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="7" fill="#30363d"/><rect x="5" y="7.5" width="6" height="4.2" rx="1" fill="#8b949e"/><path d="M6.2 7.5V6a1.8 1.8 0 0 1 3.6 0v1.5" fill="none" stroke="#8b949e" stroke-width="1.3"/></svg>`;
+    }
+    return `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#d29922" stroke-width="1.8"/><circle cx="8" cy="8" r="2.3" fill="#d29922"/></svg>`;
+  }
+
+  function getUpstreamAndDownstream(code, nodeMap) {
+    const up = new Set();
+    const down = new Set();
+    function walkUp(c) {
+      const n = nodeMap.get(c);
+      if (!n) return;
+      n.parents.forEach(p => { if (!up.has(p)) { up.add(p); walkUp(p); } });
+    }
+    function walkDown(c) {
+      const n = nodeMap.get(c);
+      if (!n) return;
+      n.children.forEach(ch => { if (!down.has(ch)) { down.add(ch); walkDown(ch); } });
+    }
+    walkUp(code);
+    walkDown(code);
+    return { up, down };
+  }
+
+  // === 2. วาดผังลง Modal ===
+  function renderTreeCanvas() {
+    const stage = document.getElementById('v44TreeStage');
+    const standaloneEl = document.getElementById('v44StandaloneWrap');
+    const titleEl = document.getElementById('v44TreeTitle');
+    const subEl = document.getElementById('v44TreeSub');
+    if (!stage) return;
+
+    v44GraphCache = buildMajorTreeGraph();
+    const { nodeMap, connectedNodes, standaloneNodes, edges, canvasW, canvasH, NODE_W, NODE_H } = v44GraphCache;
+
+    if (titleEl) titleEl.innerText = `🌳 ผังสายตัวต่อสาขาเอก ${state.major}`;
+    if (subEl) subEl.innerText = `แสดง ${connectedNodes.length} วิชาที่มีสายตัวต่อ (รวมตัวต่อวิชาแกน/GenEd) • แตะกล่องวิชาเพื่อดูผลกระทบเมื่อดรอป`;
+
+    if (!connectedNodes.length) {
+      stage.style.width = '100%';
+      stage.style.height = '220px';
+      stage.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-400 p-6 text-center">สาขาเอก ${escHtml(state.major)} ไม่มีวิชาที่ติดเงื่อนไขตัวต่อโยงกันในฐานข้อมูล</div>`;
+    } else {
+      const edgesSvg = edges.map(e => {
+        const sx = e.from.x + NODE_W / 2;
+        const sy = e.from.y + NODE_H;
+        const tx = e.to.x + NODE_W / 2;
+        const ty = e.to.y;
+        const dy = Math.max(24, (ty - sy) * 0.55);
+        const pathD = `M ${sx} ${sy} C ${sx} ${sy + dy}, ${tx} ${ty - dy}, ${tx} ${ty}`;
+        return `
+          <path class="v44-edge" data-from="${e.from.code}" data-to="${e.to.code}" d="${pathD}"/>
+          <circle class="v44-port" data-from="${e.from.code}" data-to="${e.to.code}" cx="${sx}" cy="${sy}" r="3.8"/>
+          <circle class="v44-port" data-from="${e.from.code}" data-to="${e.to.code}" cx="${tx}" cy="${ty}" r="3.8"/>`;
+      }).join('');
+
+      const nodesHtml = connectedNodes.map(n => {
+        const st = getNodeStatus(n);
+        const cr = n.course.Credits || 3;
+        const extLabel = n.isExternal
+          ? (n.course.Category === 'GenEd' ? 'GenEd ตัวต่อ' : 'แกนร่วม ตัวต่อ')
+          : (n.course.Category === 'Major_Elec' ? 'เอกเลือก' : 'เอกบังคับ');
+        const extBadgeCls = n.isExternal
+          ? 'bg-sky-900/60 text-sky-300 border border-sky-700/60'
+          : 'bg-slate-800 text-slate-300 border border-slate-700';
+
+        return `
+          <div class="v44-node ${n.isExternal ? 'is-ext' : ''}" data-code="${n.code}"
+            onclick="v44SelectTreeNode('${n.code}')"
+            style="left:${n.x}px; top:${n.y}px; width:${NODE_W}px; height:${NODE_H}px; padding:9px 11px;">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${getStatusIconSVG(st)}
+                <span class="font-bold text-xs text-white truncate">${escHtml(n.code)}</span>
+              </div>
+              <span class="text-[10px] text-slate-400 shrink-0">${cr} นก.</span>
+            </div>
+            <p class="text-[10.5px] text-slate-300 truncate mt-1">${escHtml(n.course.Course_Name_TH || '')}</p>
+            <div class="flex items-center justify-between gap-1 mt-1">
+              <span class="text-[9px] px-1.5 py-0.2 rounded ${extBadgeCls}">${extLabel}</span>
+              ${n.children.size > 0 ? `<span class="text-[9.5px] text-amber-400 font-semibold">ต่อ ${n.children.size} วิชา</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      stage.style.width = `${canvasW}px`;
+      stage.style.height = `${canvasH}px`;
+      stage.style.transformOrigin = 'top left';
+      stage.style.transform = `scale(${v44Zoom})`;
+      stage.innerHTML = `
+        <svg width="${canvasW}" height="${canvasH}" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          ${edgesSvg}
+        </svg>
+        ${nodesHtml}`;
+    }
+
+    // แสดงวิชาเอกที่ไม่มีตัวต่อไว้ด้านล่างผัง
+    if (standaloneEl) {
+      if (standaloneNodes.length) {
+        standaloneEl.classList.remove('hidden');
+        standaloneEl.innerHTML = `
+          <div class="text-[11px] font-semibold text-slate-500 mb-1.5">วิชาเอก ${escHtml(state.major)} ที่ไม่มีสายตัวต่อ (${standaloneNodes.length} วิชา — ลงเทอมไหนก็ได้):</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${standaloneNodes.map(n => {
+              const st = getNodeStatus(n);
+              const cls = st === 'PASS'
+                ? 'bg-[#d9f3e1] text-emerald-900 border-emerald-300'
+                : st === 'PLANNED'
+                  ? 'bg-blue-50 text-blue-900 border-blue-200'
+                  : 'bg-slate-50 text-slate-700 border-slate-200';
+              return `<span title="${escHtml(n.course.Course_Name_TH)}" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold ${cls}">${st === 'PASS' ? '✓ ' : ''}${escHtml(n.code)}</span>`;
+            }).join('')}
+          </div>`;
+      } else {
+        standaloneEl.classList.add('hidden');
+      }
+    }
+
+    v44UpdateSelectionVisuals();
+  }
+
+  function v44UpdateSelectionVisuals() {
+    const infoBar = document.getElementById('v44SelectionBar');
+    if (!v44GraphCache) return;
+    const { nodeMap } = v44GraphCache;
+
+    const nodes = document.querySelectorAll('#v44TreeStage .v44-node');
+    const edges = document.querySelectorAll('#v44TreeStage .v44-edge, #v44TreeStage .v44-port');
+
+    if (!v44SelectedCode || !nodeMap.has(v44SelectedCode)) {
+      nodes.forEach(el => el.classList.remove('is-selected', 'is-upstream', 'is-downstream', 'is-dimmed'));
+      edges.forEach(el => el.classList.remove('is-upstream', 'is-downstream', 'is-dimmed'));
+      if (infoBar) infoBar.classList.add('hidden');
+      return;
+    }
+
+    const { up, down } = getUpstreamAndDownstream(v44SelectedCode, nodeMap);
+    const activeSet = new Set([v44SelectedCode, ...up, ...down]);
+
+    nodes.forEach(el => {
+      const c = el.dataset.code;
+      el.classList.remove('is-selected', 'is-upstream', 'is-downstream', 'is-dimmed');
+      if (c === v44SelectedCode) el.classList.add('is-selected');
+      else if (up.has(c)) el.classList.add('is-upstream');
+      else if (down.has(c)) el.classList.add('is-downstream');
+      else el.classList.add('is-dimmed');
+    });
+
+    edges.forEach(el => {
+      const f = el.dataset.from;
+      const t = el.dataset.to;
+      el.classList.remove('is-upstream', 'is-downstream', 'is-dimmed');
+      if ((up.has(f) || f === v44SelectedCode) && (up.has(t) || t === v44SelectedCode) && t !== f) {
+        if (up.has(f)) el.classList.add('is-upstream');
+        else el.classList.add('is-dimmed');
+      } else if ((down.has(f) || f === v44SelectedCode) && down.has(t)) {
+        el.classList.add('is-downstream');
+      } else {
+        el.classList.add('is-dimmed');
+      }
+    });
+
+    if (infoBar) {
+      const selNode = nodeMap.get(v44SelectedCode);
+      const upList = Array.from(up);
+      const downList = Array.from(down);
+      infoBar.classList.remove('hidden');
+      infoBar.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="space-y-0.5">
+            <div class="font-bold text-white">${escHtml(selNode.code)} — ${escHtml(selNode.course.Course_Name_TH || '')}</div>
+            <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
+              <span class="text-sky-300"><b>ต้องผ่านก่อน:</b> ${upList.length ? upList.join(', ') : 'ไม่มี (ต้นสาย)'}</span>
+              <span class="text-rose-300"><b>หากดรอปจะกระทบ:</b> ${downList.length ? `${downList.length} วิชา (${downList.join(', ')})` : 'ไม่มีวิชาต่อเนื่อง'}</span>
+            </div>
+          </div>
+          <button type="button" onclick="v44SelectTreeNode(null)" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold shrink-0">ล้างการเลือก</button>
+        </div>`;
+    }
+  }
+
+  window.v44SelectTreeNode = function (code) {
+    v44SelectedCode = (v44SelectedCode === code) ? null : code;
+    v44UpdateSelectionVisuals();
+  };
+
+  window.v44ZoomTree = function (delta) {
+    if (delta === 0) {
+      const vp = document.getElementById('v44TreeViewport');
+      if (vp && v44GraphCache && v44GraphCache.canvasW > 0) {
+        v44Zoom = Math.min(1, Math.max(0.45, (vp.clientWidth - 20) / v44GraphCache.canvasW));
+      } else {
+        v44Zoom = 1;
+      }
+    } else {
+      v44Zoom = Math.min(1.4, Math.max(0.45, +(v44Zoom + delta).toFixed(2)));
+    }
+    const stage = document.getElementById('v44TreeStage');
+    if (stage) stage.style.transform = `scale(${v44Zoom})`;
+  };
+
+  window.v44OpenTreeModal = function () {
+    injectV44UI();
+    v44SelectedCode = null;
+    document.getElementById('v44TreeModal').classList.remove('hidden');
+    renderTreeCanvas();
+    setTimeout(() => window.v44ZoomTree(0), 40);
+  };
+
+  window.v44CloseTreeModal = function () {
+    document.getElementById('v44TreeModal')?.classList.add('hidden');
+  };
+
+  // === 3. สร้างปุ่ม + Modal ของ V4.4 ===
+  function injectV44UI() {
+    // อัปเดตป้ายเวอร์ชันบน Navbar เป็น V4.4
+    document.querySelectorAll('nav span').forEach(sp => {
+      if (['V3', 'V4', 'V4.1', 'V4.2', 'V4.3'].includes(sp.textContent.trim())) sp.textContent = 'V4.4';
+    });
+
+    // เพิ่มปุ่ม "🌳 ผังสายตัวต่อ" ในแถบเครื่องมือ Tab 2 (#plannerToolbar)
+    const toolbar = document.getElementById('plannerToolbar');
+    if (toolbar && !document.getElementById('v44OpenTreeBtn')) {
+      const rightGroup = toolbar.children[1] || toolbar;
+      const btn = document.createElement('button');
+      btn.id = 'v44OpenTreeBtn';
+      btn.type = 'button';
+      btn.onclick = window.v44OpenTreeModal;
+      btn.className = 'inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition';
+      btn.innerHTML = '🌳 ผังสายตัวต่อ';
+      rightGroup.prepend(btn);
+    }
+
+    // สร้าง Modal ผังสายตัวต่อ (#v44TreeModal)
+    if (!document.getElementById('v44TreeModal')) {
+      const m = document.createElement('div');
+      m.id = 'v44TreeModal';
+      m.className = 'hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5';
+      m.onclick = (e) => { if (e.target === m) v44CloseTreeModal(); };
+      m.innerHTML = `
+        <div class="bg-white rounded-3xl max-w-5xl w-full p-4 sm:p-5 space-y-3 shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <h3 id="v44TreeTitle" class="font-bold text-base text-slate-900 truncate">🌳 ผังสายตัวต่อสาขาเอก</h3>
+              <p id="v44TreeSub" class="text-xs text-slate-500">แสดงสายตัวต่อจากบนลงล่าง</p>
+            </div>
+            <button type="button" onclick="v44CloseTreeModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+          </div>
+
+          <!-- คำอธิบายสัญลักษณ์สถานะ -->
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#238636] inline-block"></span>ผ่านแล้ว</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#1f6feb] inline-block"></span>วางแผนไว้</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-[#d29922] inline-block"></span>พร้อมลง</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#484f58] inline-block"></span>ติดตัวต่อ</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-2 rounded-sm border border-dashed border-slate-400 inline-block"></span>วิชาแกน/GenEd (ตัวต่อ)</span>
+          </div>
+
+          <!-- แถบแสดงผลกระทบเมื่อกดเลือกวิชา -->
+          <div id="v44SelectionBar" class="hidden px-3.5 py-2.5 rounded-xl bg-[#161b22] border border-[#30363d]"></div>
+
+          <!-- พื้นที่ผัง Tree Map + ปุ่ม Zoom มุมขวาล่าง -->
+          <div class="relative flex-1 min-h-[340px] max-h-[58vh] rounded-2xl overflow-hidden border border-[#30363d]">
+            <div id="v44TreeViewport" class="w-full h-full">
+              <div id="v44TreeStage" class="relative"></div>
+            </div>
+            <div class="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
+              <button type="button" onclick="v44ZoomTree(0)" title="พอดีหน้าจอ"
+                class="w-8 h-8 rounded-lg bg-[#161b22]/95 hover:bg-[#21262d] border border-[#30363d] text-slate-200 text-xs font-bold flex items-center justify-center shadow">⛶</button>
+              <div class="inline-flex rounded-lg overflow-hidden border border-[#30363d] bg-[#161b22]/95 shadow">
+                <button type="button" onclick="v44ZoomTree(-0.15)" title="ย่อ"
+                  class="w-8 h-8 hover:bg-[#21262d] text-slate-200 text-sm font-bold flex items-center justify-center border-r border-[#30363d]">−</button>
+                <button type="button" onclick="v44ZoomTree(0.15)" title="ขยาย"
+                  class="w-8 h-8 hover:bg-[#21262d] text-slate-200 text-sm font-bold flex items-center justify-center">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- แถบวิชาเอกที่ไม่มีตัวต่อ -->
+          <div id="v44StandaloneWrap" class="hidden pt-1 max-h-24 overflow-y-auto"></div>
+        </div>`;
+      document.body.appendChild(m);
+
+      // รองรับคลิกลากเลื่อนผังด้วยเมาส์ (Drag to Pan)
+      const vp = document.getElementById('v44TreeViewport');
+      let isDown = false, startX = 0, startY = 0, scrollL = 0, scrollT = 0;
+      vp.addEventListener('mousedown', e => {
+        if (e.target.closest('.v44-node')) return;
+        isDown = true;
+        startX = e.pageX - vp.offsetLeft;
+        startY = e.pageY - vp.offsetTop;
+        scrollL = vp.scrollLeft;
+        scrollT = vp.scrollTop;
+      });
+      window.addEventListener('mouseup', () => { isDown = false; });
+      vp.addEventListener('mousemove', e => {
+        if (!isDown) return;
+        e.preventDefault();
+        vp.scrollLeft = scrollL - (e.pageX - vp.offsetLeft - startX);
+        vp.scrollTop = scrollT - (e.pageY - vp.offsetTop - startY);
+      });
+    }
+  }
+
+  // === 4. มาตรวัดความเดือดของเทอม (Workload Meter) ใน Tab 2 ===
+  function evaluateSemesterWorkload(codes) {
+    if (!codes || !codes.length) return null;
+    const allC = (typeof getAllCourses === 'function') ? getAllCourses() : (state.courses || []);
+    const reviews = state.reviews || [];
+
+    let credits = 0, heavyExamCount = 0, easyACount = 0, majorOrBotCount = 0, score = 0;
+
+    codes.forEach(code => {
+      const key = normCode(code);
+      const c = allC.find(x => normCode(x.Course_Code) === key);
+      const cr = Number(c ? c.Credits : 3);
+      credits += cr;
+      score += cr;
+
+      if (c && (c.Category === 'Major_Core' || String(c.Is_Bottleneck).toUpperCase() === 'TRUE')) {
+        majorOrBotCount++;
+        score += 0.7;
+      }
+
+      // ดึงแท็กรีวิวจาก V4.1 มาช่วยประเมินความเดือด
+      const revs = reviews.filter(r => normCode(r.Course_Code) === key);
+      if (revs.length) {
+        const tagStr = revs.map(r => String(r.Tags || '')).join(',');
+        if (tagStr.includes('สอบหนัก')) { heavyExamCount++; score += 2.5; }
+        if (tagStr.includes('เช็กชื่อทุกคาบ')) score += 0.6;
+        if (tagStr.includes('เก็บ A ง่าย')) { easyACount++; score -= 1.2; }
+        if (tagStr.includes('งานกลุ่มน้อย')) score -= 0.8;
+      }
+    });
+
+    const notes = [];
+    if (heavyExamCount > 0) notes.push(`สอบหนัก ${heavyExamCount}`);
+    if (majorOrBotCount >= 3) notes.push(`วิชาหลัก ${majorOrBotCount}`);
+    if (easyACount > 0) notes.push(`เก็บ A ง่าย ${easyACount}`);
+
+    if (score >= 21 || credits >= 21 || (credits >= 18 && heavyExamCount >= 2)) {
+      return {
+        label: '🔴 เดือดจัด',
+        cls: 'bg-rose-50 text-rose-800 border-rose-200',
+        hint: notes.length ? notes.join(' • ') : 'หน่วยกิตสูง แนะนำเผื่อเวลาอ่านสอบ'
+      };
+    }
+    if (score >= 13.5 || credits >= 15) {
+      return {
+        label: '🟡 สมดุล',
+        cls: 'bg-amber-50 text-amber-800 border-amber-200',
+        hint: notes.length ? notes.join(' • ') : 'กำลังดี ไม่หนักเกินไป'
+      };
+    }
+    return {
+      label: '🟢 ชิล',
+      cls: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      hint: notes.length ? notes.join(' • ') : 'มีเวลาเหลือทำกิจกรรม / ลงเสรีเพิ่มได้'
+    };
+  }
+
+  function injectWorkloadMeters() {
+    const grid = document.getElementById('semestersGrid');
+    if (!grid || typeof getVisibleSemesters !== 'function') return;
+
+    const visibleSems = getVisibleSemesters();
+    const plan = (state.plans && state.plans[state.activePlan]) || {};
+    const cards = Array.from(grid.children);
+
+    cards.forEach((card, idx) => {
+      card.querySelector('.v44-workload-meter')?.remove();
+      const sem = visibleSems[idx];
+      if (!sem) return;
+      const codes = plan[sem] || [];
+      const wm = evaluateSemesterWorkload(codes);
+      if (!wm) return;
+
+      const badge = document.createElement('div');
+      badge.className = `v44-workload-meter mb-2 px-2.5 py-1 rounded-lg border text-[11px] flex items-center justify-between gap-2 ${wm.cls}`;
+      badge.innerHTML = `<span class="font-bold shrink-0">${wm.label}</span><span class="truncate opacity-85 text-[10.5px]">${escHtml(wm.hint)}</span>`;
+
+      const barEl = card.children[1]; // ใต้แถบ Progress หน่วยกิตของเทอม
+      if (barEl) barEl.insertAdjacentElement('afterend', badge);
+    });
+  }
+
+  if (typeof window.renderPlanner === 'function') {
+    const _prevRenderPlannerV44 = window.renderPlanner;
+    window.renderPlanner = function () {
+      _prevRenderPlannerV44.apply(this, arguments);
+      injectWorkloadMeters();
+    };
+  }
+
+  function initV44() {
+    injectV44UI();
+    injectWorkloadMeters();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initV44, 220));
+  } else {
+    setTimeout(initV44, 220);
+  }
+})();
+</script>
 </body>
 </html>
