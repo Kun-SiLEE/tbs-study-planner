@@ -4210,12 +4210,14 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
         }
         pool = pool.filter(x => x.Course_Code !== c.Course_Code);
       };
-      // รอบพิเศษ: บังคับลง AC201 ในปี 1 เทอม 2 (ถ้ายังไม่ผ่าน)
+      // รอบพิเศษ: บังคับลง AC201 และ LAS101 ในปี 1 เทอม 2 (ถ้ายังไม่ผ่าน)
       if (sem === 'Y1T2') {
-        const ac201 = pool.find(c => normCode(c.Course_Code) === 'AC201');
-        if (ac201 && isEligible(ac201, newPlan[sem], semInfo, true) && (semCr + Number(ac201.Credits || 3) <= semLimitCr)) {
-          pickCourse(ac201);
-        }
+        ['AC201', 'LAS101'].forEach(reqCode => {
+          const targetCourse = pool.find(c => normCode(c.Course_Code) === reqCode);
+          if (targetCourse && isEligible(targetCourse, newPlan[sem], semInfo, true) && (semCr + Number(targetCourse.Credits || 3) <= semLimitCr)) {
+            pickCourse(targetCourse);
+          }
+        });
       }
       // รอบ 0: ดันวิชา TU (ศึกษาทั่วไป) เข้าเทอมก่อนตามโควตาชั้นปี
       // ปี 1: 4 วิชา/เทอม | ปี 2: 2 วิชา/เทอม | ปี 3+: 1-2 วิชา/เทอม (ไม่ให้ไปกองปี 4 เทอม 2)
