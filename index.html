@@ -6008,5 +6008,97 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   };
 })();
 </script>
+<!-- === GradSure V4.1.2: Prevent Duplicate Review Submit + Sending/Success Feedback === -->
+<script>
+(function () {
+  let isSubmittingReview = false;
+
+  window.submitCourseReview = async function () {
+    // 1. กันกดซ้ำขณะที่ระบบกำลังส่งรีวิวอยู่
+    if (isSubmittingReview) return;
+
+    if (!isCoursePassed(state.activeReviewCode)) {
+      return toast('กรุณาติ๊กผ่านวิชานี้ในแท็บ 1 ก่อนเขียนรีวิวครับ', 'error');
+    }
+
+    const commentEl = document.getElementById('revComment');
+    const comment = (commentEl?.value || '').trim();
+    const rating = document.getElementById('revRating')?.value || '5';
+    const secVal = document.getElementById('v41PostSecSelect')?.value || 'ALL|';
+    const [sectionNo, instructor] = secVal.split('|');
+    const isAnon = document.getElementById('v41AnonCheck')?.checked;
+
+    if (!comment) return toast('กรุณาพิมพ์ข้อความรีวิว', 'error');
+
+    // ดึงแท็กที่ถูกเลือกอยู่จากปุ่ม
+    const selectedBtns = Array.from(document.querySelectorAll('#v41QuickTagsWrap .v41-tag-btn.is-selected'));
+    const tags = selectedBtns.map(b => b.dataset.tag).filter(Boolean);
+
+    const submitBtn = document.querySelector('#v41ReviewFormWrap button[onclick*="submitCourseReview"]');
+    const origBtnText = submitBtn ? submitBtn.innerText : 'ส่งรีวิว';
+
+    // 2. ล็อกปุ่มและแสดงสถานะ "กำลังส่งรีวิว..."
+    isSubmittingReview = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'กำลังส่งรีวิว...';
+      submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+    }
+    showLoading('กำลังส่งรีวิว...');
+
+    const authorName = isAnon
+      ? 'ผู้ไม่ประสงค์ออกนาม'
+      : (state.auth.loggedIn ? state.auth.username : 'นักศึกษา TBS');
+
+    try {
+      const res = await callAPI({
+        action: 'addCourseReview',
+        payload: {
+          courseCode: state.activeReviewCode,
+          rating,
+          comment,
+          author: authorName,
+          sectionNo: sectionNo || 'ALL',
+          instructor: instructor || '',
+          tags
+        }
+      });
+
+      hideLoading();
+
+      if (!res || !res.success) {
+        return toast((res && res.error) || 'ส่งรีวิวไม่สำเร็จ กรุณาลองใหม่', 'error');
+      }
+
+      // 3. อัปเดตข้อมูล + ล้างฟอร์มและแท็ก
+      state.reviews.push(res.review);
+      if (commentEl) commentEl.value = '';
+      selectedBtns.forEach(b => {
+        if (typeof window.v41ToggleQuickTag === 'function') window.v41ToggleQuickTag(b);
+        else b.classList.remove('is-selected');
+      });
+
+      window.renderReviewList();
+      if (typeof renderChecklist === 'function') renderChecklist();
+      if (typeof renderReviewsFeed === 'function') renderReviewsFeed();
+      if (typeof renderTimetable === 'function') renderTimetable();
+
+      // แจ้งเตือนเมื่ออัปโหลดเสร็จ
+      toast('ส่งรีวิวแล้ว ขอบคุณที่ช่วยแชร์ครับ! 🎉', 'success');
+    } catch (err) {
+      hideLoading();
+      toast('ส่งรีวิวไม่สำเร็จ: ' + err.message, 'error');
+    } finally {
+      // 4. ปลดล็อกปุ่มคืนค่าเดิม
+      isSubmittingReview = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = origBtnText;
+        submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+      }
+    }
+  };
+})();
+</script>
 </body>
 </html>
