@@ -6150,5 +6150,598 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   }
 })();
 </script>
+<!-- === GradSure V4.2: Animated Thermal Receipt + 9:16 Wallpaper + .ics Calendar Export === -->
+<style>
+  /* ช่องเครื่องปริ้นใบเสร็จสไตล์เมทัลลิก */
+  .v42-printer-slot {
+    background: linear-gradient(180deg, #d8dce3 0%, #f8fafc 32%, #cbd2dc 68%, #9aa3b2 100%);
+    border-radius: 14px;
+    padding: 8px 14px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22), inset 0 1px 1px #ffffff;
+    border: 1px solid #aeb6c4;
+    position: relative;
+    z-index: 10;
+  }
+  .v42-printer-mouth {
+    height: 11px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #181a1f 0%, #323640 100%);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85);
+  }
+
+  /* แอนิเมชั่นกระดาษใบเสร็จค่อยๆ ปริ้นไหลลงมาจากช่องเครื่องปริ้น */
+  .v42-receipt-viewport {
+    overflow: hidden;
+    margin-top: -5px;
+    padding: 0 14px 12px;
+    position: relative;
+    z-index: 5;
+  }
+  .v42-receipt-paper {
+    background: linear-gradient(180deg, #e5e7eb 0%, #ffffff 4%, #ffffff 94%, #f3f4f6 100%);
+    color: #1f2937;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    transform-origin: top center;
+    will-change: transform;
+  }
+  @keyframes v42ThermalPrint {
+    0%   { transform: translateY(-102%); }
+    18%  { transform: translateY(-82%); }
+    24%  { transform: translateY(-80%); }
+    46%  { transform: translateY(-54%); }
+    52%  { transform: translateY(-52%); }
+    76%  { transform: translateY(-22%); }
+    82%  { transform: translateY(-19%); }
+    100% { transform: translateY(0%); }
+  }
+  .v42-is-printing {
+    animation: v42ThermalPrint 1.45s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  }
+
+  .v42-dotted-double {
+    border-top: 1.5px dashed #9ca3af;
+    border-bottom: 1.5px dashed #9ca3af;
+    height: 5px;
+  }
+  .v42-dotted-single {
+    border-top: 1.5px dashed #9ca3af;
+  }
+  .v42-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Prompt", monospace;
+  }
+</style>
+
+<script>
+(function () {
+  const ua = navigator.userAgent || '';
+  const isInAppOrIOS = /Instagram|FBAN|FBAV|Line\/|iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  const DAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const DAY_TH_SHORT = { Mon: 'จ.', Tue: 'อ.', Wed: 'พ.', Thu: 'พฤ.', Fri: 'ศ.', Sat: 'ส.', Sun: 'อา.' };
+  const DAY_TH_FULL  = { Mon: 'จันทร์', Tue: 'อังคาร', Wed: 'พุธ', Thu: 'พฤหัสบดี', Fri: 'ศุกร์', Sat: 'เสาร์', Sun: 'อาทิตย์' };
+  const DAY_ICS      = { Mon: 'MO', Tue: 'TU', Wed: 'WE', Thu: 'TH', Fri: 'FR', Sat: 'SA', Sun: 'SU' };
+  const DAY_JS_IDX   = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function getSortedSelectedSections() {
+    if (typeof getCurrentTTSections !== 'function') return [];
+    const list = Object.values(getCurrentTTSections() || {});
+    return list.sort((a, b) => {
+      const da = DAY_ORDER.indexOf(normalizeDay(a.Day));
+      const db = DAY_ORDER.indexOf(normalizeDay(b.Day));
+      if (da !== db) return (da === -1 ? 99 : da) - (db === -1 ? 99 : db);
+      return (parseTimeToMin(a.Start_Time) || 0) - (parseTimeToMin(b.Start_Time) || 0);
+    });
+  }
+
+  function getCourseCredits(code) {
+    const allC = (typeof getAllCourses === 'function') ? getAllCourses() : (state.courses || []);
+    const found = allC.find(c => String(c.Course_Code || '').toUpperCase() === String(code || '').toUpperCase());
+    return Number(found && found.Credits ? found.Credits : 3);
+  }
+
+  // สร้างบาร์โค้ด SVG คมชัดสำหรับ html2canvas
+  function buildBarcodeSVG(seedStr) {
+    const pattern = [3,1,2,1,1,3,2,1,1,2,3,1,2,2,1,1,3,1,1,2,1,3,2,1,1,2,1,2,3,1,1,2,2,1,3,1,2,1,1,2,3,1];
+    let x = 0, rects = '';
+    for (let i = 0; i < pattern.length; i++) {
+      const w = pattern[(i + seedStr.length) % pattern.length];
+      if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="28" fill="#1f2937"/>`;
+      x += w + 1;
+    }
+    return `<svg viewBox="0 0 ${x} 28" class="w-48 h-7 mx-auto" preserveAspectRatio="none">${rects}</svg>`;
+  }
+
+  // ขอบกระดาษหยักแบบใบเสร็จด้วย SVG (เรนเดอร์คมชัดใน html2canvas)
+  function buildSawtoothSVG(fillColor = '#f3f4f6') {
+    let pts = '0,0 ';
+    const teeth = 24;
+    const step = 240 / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const xMid = (i * step + step / 2).toFixed(1);
+      const xEnd = ((i + 1) * step).toFixed(1);
+      pts += `${xMid},8 ${xEnd},0 `;
+    }
+    return `
+      <svg viewBox="0 0 240 9" class="w-full h-2.5 block" preserveAspectRatio="none">
+        <polygon points="0,0 240,0 240,1 ${pts} 0,1" fill="${fillColor}"/>
+      </svg>`;
+  }
+
+  // แสดงรูปให้กดค้างบันทึกสำหรับ iOS / In-App Browser
+  function saveOrPreviewCanvas(canvas, filename) {
+    const dataUrl = canvas.toDataURL('image/png');
+    if (isInAppOrIOS) {
+      let modal = document.getElementById('tbsSaveImgModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'tbsSaveImgModal';
+        modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm z-[9999] flex items-center justify-center p-4';
+        modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
+        modal.innerHTML = `
+          <div class="bg-white rounded-2xl max-w-xs w-full p-4 space-y-3 text-center shadow-2xl">
+            <p class="text-xs font-bold text-slate-900">👆 กดค้างที่รูปด้านล่าง แล้วเลือก "บันทึกลงรูปภาพ"</p>
+            <img id="tbsSavedImgPreview" src="" alt="GradSure Export" class="w-full rounded-lg border border-slate-200 shadow-sm">
+            <button type="button" onclick="document.getElementById('tbsSaveImgModal').classList.add('hidden')"
+              class="w-full py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl">ปิดหน้าต่าง</button>
+          </div>`;
+        document.body.appendChild(modal);
+      }
+      document.getElementById('tbsSavedImgPreview').src = dataUrl;
+      modal.classList.remove('hidden');
+    } else {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = dataUrl;
+      link.click();
+      toast('บันทึกรูปภาพเรียบร้อย!', 'success');
+    }
+  }
+
+  // === 1. เพิ่มแถบปุ่ม Export V4.2 ใน Tab 3 + Modal ใบเสร็จ & วอลเปเปอร์ ===
+  function injectV42UI() {
+    // อัปเดตป้ายเวอร์ชันบน Navbar เป็น V4.2
+    document.querySelectorAll('nav span').forEach(sp => {
+      if (['V3', 'V4', 'V4.1'].includes(sp.textContent.trim())) sp.textContent = 'V4.2';
+    });
+
+    // เพิ่มปุ่ม Export 3 ตัวใน #timetableToolbar
+    const ttBar = document.getElementById('timetableToolbar');
+    if (ttBar && !document.getElementById('v42ExportBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'v42ExportBar';
+      bar.className = 'flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100';
+      bar.innerHTML = `
+        <span class="text-xs font-semibold text-slate-500 mr-1">ส่งออกตารางเรียน:</span>
+        <button type="button" onclick="v42OpenReceiptModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-wise-lime hover:opacity-90 text-wise-ink transition">
+          🧾 ปริ้นใบเสร็จ
+        </button>
+        <button type="button" onclick="v42OpenWallpaperModal()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 hover:bg-slate-700 text-white transition">
+          📱 วอลเปเปอร์ 9:16
+        </button>
+        <button type="button" onclick="v42ExportICS()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+          📅 ลงปฏิทิน (.ics)
+        </button>`;
+      ttBar.appendChild(bar);
+    }
+
+    // สร้าง Modal ใบเสร็จ (#v42ReceiptModal)
+    if (!document.getElementById('v42ReceiptModal')) {
+      const m = document.createElement('div');
+      m.id = 'v42ReceiptModal';
+      m.className = 'hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto';
+      m.onclick = (e) => { if (e.target === m) v42CloseReceiptModal(); };
+      m.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl border border-slate-200 my-auto">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">🧾 ใบเสร็จตารางเรียน</h3>
+              <p id="v42PrintStatus" class="text-[11px] text-emerald-700 font-medium">กำลังปริ้นใบเสร็จ...</p>
+            </div>
+            <button type="button" onclick="v42CloseReceiptModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+          </div>
+
+          <!-- พื้นที่จำลองเครื่องปริ้น + ใบเสร็จ (ใช้จับภาพดาวน์โหลด) -->
+          <div id="v42ReceiptCaptureArea" class="rounded-xl p-4" style="background: radial-gradient(circle at top, #a6acb7 0%, #838996 100%);">
+            <div class="v42-printer-slot">
+              <div class="v42-printer-mouth"></div>
+            </div>
+            <div class="v42-receipt-viewport">
+              <div id="v42ReceiptPaper" class="v42-receipt-paper">
+                <div id="v42ReceiptBody" class="px-4 pt-4 pb-3 space-y-2.5 text-xs"></div>
+                <div style="margin-bottom:-1px;">${buildSawtoothSVG('#f3f4f6')}</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="v42ReceiptActions" class="flex gap-2 opacity-40 pointer-events-none transition-opacity duration-300">
+            <button type="button" onclick="v42ReplayPrintAnim()" title="ปริ้นซ้ำ"
+              class="px-3 h-9 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold">🔄</button>
+            <button type="button" onclick="v42DownloadReceipt()"
+              class="flex-1 h-9 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold">⬇️ บันทึกรูปใบเสร็จ</button>
+            <button type="button" onclick="v42CloseReceiptModal()"
+              class="px-3 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium">ปิด</button>
+          </div>
+        </div>`;
+      document.body.appendChild(m);
+    }
+
+    // สร้าง Modal วอลเปเปอร์ 9:16 (#v42WallpaperModal)
+    if (!document.getElementById('v42WallpaperModal')) {
+      const wm = document.createElement('div');
+      wm.id = 'v42WallpaperModal';
+      wm.className = 'hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto';
+      wm.onclick = (e) => { if (e.target === wm) v42CloseWallpaperModal(); };
+      wm.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-xs w-full p-4 space-y-3 shadow-2xl border border-slate-200 my-auto">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900">📱 วอลเปเปอร์ล็อกหน้าจอ (9:16)</h3>
+              <p class="text-[11px] text-slate-500">เว้นด้านบนเผื่อนาฬิกาหน้าจอล็อกแล้ว</p>
+            </div>
+            <button type="button" onclick="v42CloseWallpaperModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+          </div>
+
+          <div id="v42WallpaperCard" class="aspect-[9/16] w-full rounded-xl overflow-hidden flex flex-col justify-between p-4 select-none shadow-inner"></div>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="v42DownloadWallpaper()"
+              class="flex-1 h-9 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold">⬇️ บันทึกวอลเปเปอร์</button>
+            <button type="button" onclick="v42CloseWallpaperModal()"
+              class="px-3 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium">ปิด</button>
+          </div>
+        </div>`;
+      document.body.appendChild(wm);
+    }
+  }
+
+  // === 2. ระบบใบเสร็จตารางเรียน + แอนิเมชั่นกำลังปริ้น ===
+  let printTimer = null;
+
+  function triggerPrintAnimation() {
+    const paper = document.getElementById('v42ReceiptPaper');
+    const status = document.getElementById('v42PrintStatus');
+    const actions = document.getElementById('v42ReceiptActions');
+    if (!paper) return;
+
+    clearTimeout(printTimer);
+    paper.classList.remove('v42-is-printing');
+    void paper.offsetWidth; // force reflow
+
+    if (status) {
+      status.innerText = '🖨️ กำลังปริ้นใบเสร็จตารางเรียน...';
+      status.className = 'text-[11px] text-amber-600 font-semibold';
+    }
+    if (actions) actions.classList.add('opacity-40', 'pointer-events-none');
+
+    paper.classList.add('v42-is-printing');
+
+    printTimer = setTimeout(() => {
+      if (status) {
+        status.innerText = '✓ ปริ้นเสร็จแล้ว! พร้อมบันทึกหรือแชร์ได้เลย';
+        status.className = 'text-[11px] text-emerald-700 font-semibold';
+      }
+      if (actions) actions.classList.remove('opacity-40', 'pointer-events-none');
+    }, 1500);
+  }
+
+  window.v42OpenReceiptModal = function () {
+    injectV42UI();
+    const list = getSortedSelectedSections();
+    if (!list.length) {
+      return toast('ยังไม่มีวิชาในตารางเรียนเทอมนี้ กรุณาเลือก Section ก่อนครับ', 'info');
+    }
+
+    const curTerm = state.activeTTTerm || state.currentTerm || 'Y2T1';
+    const termLabel = (typeof SEM_LABELS !== 'undefined' && SEM_LABELS[curTerm]) ? SEM_LABELS[curTerm] : curTerm;
+    const nowStr = new Date().toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: '2-digit' });
+
+    let totalCredits = 0;
+    const rowsHtml = list.map(s => {
+      const cr = getCourseCredits(s.Course_Code);
+      totalCredits += cr;
+      const secNo = (typeof getSecNo === 'function') ? getSecNo(s) : (s.Section_No || s.Section || 'Custom');
+      const dayKey = normalizeDay(s.Day);
+      const dayTxt = DAY_TH_SHORT[dayKey] || s.Day || '-';
+      const timeTxt = `${s.Start_Time || ''}-${s.End_Time || ''}`;
+      const inst = s.Instructor ? String(s.Instructor).trim() : 'ไม่ระบุผู้สอน';
+
+      return `
+        <div class="pb-1.5 border-b border-dotted border-slate-200 last:border-b-0">
+          <div class="flex justify-between items-baseline gap-2 font-bold text-slate-800">
+            <span class="v42-mono">${escHtml(s.Course_Code)} <span class="font-normal text-[10px] text-slate-500">SEC ${escHtml(secNo)}</span></span>
+            <span class="v42-mono text-[11px] text-slate-700 shrink-0">${escHtml(dayTxt)} ${escHtml(timeTxt)}</span>
+          </div>
+          <div class="flex justify-between items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+            <span class="truncate">อ. ${escHtml(inst)}</span>
+            <span class="v42-mono shrink-0">${cr} CR</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    const studentName = state.auth && state.auth.loggedIn ? state.auth.username : `TBS ${state.major}`;
+    document.getElementById('v42ReceiptBody').innerHTML = `
+      <div class="v42-dotted-double"></div>
+      <div class="text-center py-0.5">
+        <div class="text-lg font-extrabold tracking-[0.18em] text-slate-900">RECEIPT</div>
+        <div class="v42-mono text-[10px] text-slate-500">GRADSURE • ${escHtml(termLabel)} • ${nowStr}</div>
+      </div>
+      <div class="v42-dotted-double"></div>
+
+      <div class="space-y-1.5 py-1">
+        ${rowsHtml}
+      </div>
+
+      <div class="v42-dotted-single pt-2 space-y-1">
+        <div class="flex justify-between items-center font-extrabold text-slate-900 text-xs">
+          <span>TOTAL CREDITS</span>
+          <span class="v42-mono">${totalCredits}.00 CR</span>
+        </div>
+        <div class="flex justify-between items-center text-[10px] text-slate-500 v42-mono">
+          <span>COURSES</span>
+          <span>${list.length} ITEMS</span>
+        </div>
+        <div class="flex justify-between items-center text-[10px] text-slate-500 v42-mono">
+          <span>STUDENT</span>
+          <span class="truncate max-w-[140px]">${escHtml(studentName)}</span>
+        </div>
+      </div>
+
+      <div class="text-center pt-2 space-y-1.5">
+        <div class="font-extrabold tracking-[0.12em] text-sm text-slate-800">THANK YOU</div>
+        ${buildBarcodeSVG(curTerm + list.map(x => x.Course_Code).join(''))}
+        <div class="v42-mono text-[9.5px] text-slate-500 pt-0.5">GradSure • Built by IG: @sllee.c</div>
+      </div>
+    `;
+
+    document.getElementById('v42ReceiptModal').classList.remove('hidden');
+    triggerPrintAnimation();
+  };
+
+  window.v42ReplayPrintAnim = function () {
+    triggerPrintAnimation();
+  };
+
+  window.v42CloseReceiptModal = function () {
+    clearTimeout(printTimer);
+    document.getElementById('v42ReceiptModal')?.classList.add('hidden');
+  };
+
+  window.v42DownloadReceipt = function () {
+    const area = document.getElementById('v42ReceiptCaptureArea');
+    const paper = document.getElementById('v42ReceiptPaper');
+    if (!area || typeof html2canvas !== 'function') return toast('กำลังเตรียมระบบสร้างรูป ลองกดอีกครั้ง', 'info');
+
+    if (paper) {
+      paper.classList.remove('v42-is-printing');
+      paper.style.transform = 'none';
+    }
+    toast('กำลังสร้างรูปใบเสร็จ...', 'info');
+    html2canvas(area, { scale: 2.5, useCORS: true, backgroundColor: null }).then(canvas => {
+      const term = state.activeTTTerm || state.currentTerm || 'Term';
+      saveOrPreviewCanvas(canvas, `GradSure-Receipt-${term}.png`);
+    }).catch(() => toast('สร้างรูปไม่สำเร็จ ลองแคปหน้าจอแทนได้เลยครับ', 'error'));
+  };
+
+  // === 3. ระบบวอลเปเปอร์ล็อกหน้าจอ 9:16 (เปลี่ยนสีตามธีม) ===
+  window.v42OpenWallpaperModal = function () {
+    injectV42UI();
+    const list = getSortedSelectedSections();
+    if (!list.length) {
+      return toast('ยังไม่มีวิชาในตารางเรียนเทอมนี้ กรุณาเลือก Section ก่อนครับ', 'info');
+    }
+
+    const theme = document.documentElement.getAttribute('data-theme') || 'light';
+    const curTerm = state.activeTTTerm || state.currentTerm || 'Y2T1';
+    const termLabel = (typeof SEM_LABELS !== 'undefined' && SEM_LABELS[curTerm]) ? SEM_LABELS[curTerm] : curTerm;
+
+    const palette = theme === 'christmas'
+      ? { bg: 'linear-gradient(165deg, #14532d 0%, #0d3b22 65%, #7f1d1d 100%)', card: 'rgba(255,253,249,0.12)', border: 'rgba(250,204,21,0.35)', text: '#fffbeb', muted: '#fde68a', accent: '#facc15' }
+      : theme === 'dark'
+        ? { bg: 'linear-gradient(165deg, #0f1115 0%, #181b22 100%)', card: 'rgba(255,255,255,0.06)', border: 'rgba(159,232,112,0.28)', text: '#f8fafc', muted: '#94a3b8', accent: '#9fe870' }
+        : { bg: 'linear-gradient(165deg, #faf9f7 0%, #ede8df 100%)', card: '#ffffff', border: '#e5e0d8', text: '#1b1917', muted: '#78726b', accent: '#b91c1c' };
+
+    const grouped = {};
+    list.forEach(s => {
+      const d = normalizeDay(s.Day) || 'Other';
+      if (!grouped[d]) grouped[d] = [];
+      grouped[d].push(s);
+    });
+
+    const dayRows = DAY_ORDER.filter(d => grouped[d]?.length).map(d => `
+      <div style="background:${palette.card}; border:1px solid ${palette.border};" class="rounded-xl p-2 space-y-1">
+        <div style="color:${palette.accent};" class="text-[10px] font-extrabold tracking-wide">${DAY_TH_FULL[d]}</div>
+        ${grouped[d].map(s => {
+          const secNo = (typeof getSecNo === 'function') ? getSecNo(s) : (s.Section_No || s.Section || 'Custom');
+          return `
+            <div class="flex justify-between items-baseline gap-1.5 text-[10px]">
+              <span style="color:${palette.text};" class="font-bold truncate">${escHtml(s.Course_Code)} <span style="color:${palette.muted};" class="font-normal">(${escHtml(secNo)})</span></span>
+              <span style="color:${palette.muted};" class="v42-mono text-[9.5px] shrink-0">${escHtml(s.Start_Time)}-${escHtml(s.End_Time)}</span>
+            </div>`;
+        }).join('')}
+      </div>`).join('');
+
+    const card = document.getElementById('v42WallpaperCard');
+    card.style.background = palette.bg;
+    card.innerHTML = `
+      <!-- เว้นพื้นที่ด้านบนเผื่อนาฬิกา Lock Screen -->
+      <div class="pt-12 text-center space-y-0.5">
+        <div style="color:${palette.accent};" class="text-[10px] font-bold uppercase tracking-[0.2em]">${escHtml(termLabel)}</div>
+        <div style="color:${palette.muted};" class="text-[9.5px]">TBS • เอก ${escHtml(state.major)}</div>
+      </div>
+
+      <div class="space-y-1.5 my-auto py-2 overflow-hidden">
+        ${dayRows}
+      </div>
+
+      <div class="text-center pt-1">
+        <span style="color:${palette.muted};" class="v42-mono text-[9px] opacity-80">GradSure • @sllee.c</span>
+      </div>
+    `;
+
+    document.getElementById('v42WallpaperModal').classList.remove('hidden');
+  };
+
+  window.v42CloseWallpaperModal = function () {
+    document.getElementById('v42WallpaperModal')?.classList.add('hidden');
+  };
+
+  window.v42DownloadWallpaper = function () {
+    const el = document.getElementById('v42WallpaperCard');
+    if (!el || typeof html2canvas !== 'function') return toast('กำลังเตรียมระบบสร้างรูป ลองกดอีกครั้ง', 'info');
+
+    toast('กำลังสร้างวอลเปเปอร์ 9:16...', 'info');
+    html2canvas(el, { scale: 3, useCORS: true }).then(canvas => {
+      const term = state.activeTTTerm || state.currentTerm || 'Term';
+      saveOrPreviewCanvas(canvas, `GradSure-Wallpaper-${term}.png`);
+    }).catch(() => toast('สร้างรูปไม่สำเร็จ ลองแคปหน้าจอแทนได้เลยครับ', 'error'));
+  };
+
+  // === 4. ระบบ Export ลงปฏิทิน (.ics) สำหรับ Apple Calendar / Google Calendar ===
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function formatICSDateTime(dateObj, hh, mm) {
+    return `${dateObj.getFullYear()}${pad2(dateObj.getMonth() + 1)}${pad2(dateObj.getDate())}T${pad2(hh)}${pad2(mm)}00`;
+  }
+
+  function parseFlexibleDate(str) {
+    const s = String(str || '').trim();
+    if (!s) return null;
+    let y, m, d;
+    const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
+    if (iso) {
+      y = Number(iso[1]); m = Number(iso[2]); d = Number(iso[3]);
+    } else if (dmy) {
+      d = Number(dmy[1]); m = Number(dmy[2]); y = Number(dmy[3]);
+      if (y < 100) y += 2500;
+    } else {
+      const parsed = new Date(s);
+      if (isNaN(parsed.getTime())) return null;
+      return parsed;
+    }
+    if (y > 2400) y -= 543; // แปลง พ.ศ. เป็น ค.ศ.
+    return new Date(y, m - 1, d);
+  }
+
+  function parseTimeRange(str, defaultStart = [9, 0], defaultEnd = [12, 0]) {
+    const matches = String(str || '').replace(/\./g, ':').match(/(\d{1,2}):(\d{2})/g);
+    if (!matches || !matches.length) return { s: defaultStart, e: defaultEnd };
+    const [sh, sm] = matches[0].split(':').map(Number);
+    if (matches[1]) {
+      const [eh, em] = matches[1].split(':').map(Number);
+      return { s: [sh, sm], e: [eh, em] };
+    }
+    return { s: [sh, sm], e: [sh + 2, sm] };
+  }
+
+  window.v42ExportICS = function () {
+    const list = getSortedSelectedSections();
+    if (!list.length) {
+      return toast('ยังไม่มีวิชาในตารางเรียนเทอมนี้ กรุณาเลือก Section ก่อนครับ', 'info');
+    }
+
+    const curTerm = state.activeTTTerm || state.currentTerm || 'Term';
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//GradSure TBS//Timetable Export V4.2//TH',
+      'CALSCALE:GREGORIAN',
+      'X-WR-CALNAME:GradSure ' + curTerm,
+      'X-WR-TIMEZONE:Asia/Bangkok'
+    ];
+
+    const now = new Date();
+    const stamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}${pad2(now.getUTCSeconds())}Z`;
+
+    list.forEach((s, i) => {
+      const code = String(s.Course_Code || 'COURSE').trim();
+      const secNo = (typeof getSecNo === 'function') ? getSecNo(s) : (s.Section_No || s.Section || 'Custom');
+      const inst = s.Instructor ? `ผู้สอน: ${s.Instructor}` : '';
+      const dayKey = normalizeDay(s.Day);
+      const sMin = parseTimeToMin(s.Start_Time);
+      const eMin = parseTimeToMin(s.End_Time);
+
+      // 1. คาบเรียนรายสัปดาห์ (วนซ้ำ 15 สัปดาห์)
+      if (dayKey && DAY_ICS[dayKey] && sMin !== null && eMin !== null) {
+        const firstDate = new Date();
+        const diff = (DAY_JS_IDX[dayKey] - firstDate.getDay() + 7) % 7;
+        firstDate.setDate(firstDate.getDate() + diff);
+
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:gradsure-cls-${curTerm}-${code}-${i}@tbs`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;TZID=Asia/Bangkok:${formatICSDateTime(firstDate, Math.floor(sMin / 60), sMin % 60)}`,
+          `DTEND;TZID=Asia/Bangkok:${formatICSDateTime(firstDate, Math.floor(eMin / 60), eMin % 60)}`,
+          `RRULE:FREQ=WEEKLY;COUNT=15;BYDAY=${DAY_ICS[dayKey]}`,
+          `SUMMARY:${code} (Sec ${secNo})`,
+          `DESCRIPTION:${inst ? inst + ' | ' : ''}จัดตารางด้วย GradSure`,
+          'END:VEVENT'
+        );
+      }
+
+      // 2. วันสอบกลางภาค
+      const midDate = parseFlexibleDate(s.Midterm_Date);
+      if (midDate) {
+        const t = parseTimeRange(s.Midterm_Time, [9, 0], [11, 0]);
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:gradsure-mid-${curTerm}-${code}-${i}@tbs`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;TZID=Asia/Bangkok:${formatICSDateTime(midDate, t.s[0], t.s[1])}`,
+          `DTEND;TZID=Asia/Bangkok:${formatICSDateTime(midDate, t.e[0], t.e[1])}`,
+          `SUMMARY:[สอบกลางภาค] ${code}`,
+          `DESCRIPTION:สอบกลางภาค ${code} (Sec ${secNo}) | GradSure`,
+          'END:VEVENT'
+        );
+      }
+
+      // 3. วันสอบปลายภาค
+      const finDateStr = (typeof getExamDate === 'function') ? getExamDate(s) : (s.Final_Date || s.Exam_Date || '');
+      const finTimeStr = (typeof getExamTime === 'function') ? getExamTime(s) : (s.Final_Time || s.Exam_Time || '');
+      const finDate = parseFlexibleDate(finDateStr);
+      if (finDate) {
+        const t = parseTimeRange(finTimeStr, [9, 0], [12, 0]);
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:gradsure-fin-${curTerm}-${code}-${i}@tbs`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;TZID=Asia/Bangkok:${formatICSDateTime(finDate, t.s[0], t.s[1])}`,
+          `DTEND;TZID=Asia/Bangkok:${formatICSDateTime(finDate, t.e[0], t.e[1])}`,
+          `SUMMARY:[สอบปลายภาค] ${code}`,
+          `DESCRIPTION:สอบปลายภาค ${code} (Sec ${secNo}) | GradSure`,
+          'END:VEVENT'
+        );
+      }
+    });
+
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `GradSure-Timetable-${curTerm}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('ดาวน์โหลดไฟล์ปฏิทิน (.ics) แล้ว! แตะเปิดไฟล์เพื่อนำเข้าปฏิทินได้เลย', 'success');
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectV42UI);
+  } else {
+    injectV42UI();
+  }
+})();
+</script>
 </body>
 </html>
