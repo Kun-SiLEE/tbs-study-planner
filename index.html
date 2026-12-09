@@ -39,7 +39,6 @@
       }
     }
   </script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
   <style>
@@ -6884,7 +6883,6 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
 })();
 </script>
 <!-- === GradSure V4.2.2: High-Fidelity Image Export Engine (html-to-image) === -->
-<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
 <script>
 (function () {
   const ua = navigator.userAgent || '';
@@ -9375,6 +9373,41 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
     renderSmartTreePage();
     setTimeout(() => window.v44PageZoom(0), 50);
   };
+})();
+</script>
+<!-- === PageSpeed Step 1: Lazy-Load html-to-image on demand === -->
+<script>
+(function () {
+  let _htiPromise = null;
+  function ensureHtmlToImage() {
+    if (window.htmlToImage) return Promise.resolve();
+    if (_htiPromise) return _htiPromise;
+    _htiPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js';
+      s.onload = resolve;
+      s.onerror = () => { _htiPromise = null; reject(new Error('load failed')); };
+      document.head.appendChild(s);
+    });
+    return _htiPromise;
+  }
+
+  ['downloadSummaryCard', 'v42DownloadReceipt', 'v42ExportTimetableImage'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig !== 'function') return;
+    window[fnName] = async function () {
+      if (!window.htmlToImage) {
+        if (typeof toast === 'function') toast('กำลังเตรียมระบบสร้างรูป...', 'info');
+        try {
+          await ensureHtmlToImage();
+        } catch (err) {
+          if (typeof toast === 'function') toast('โหลดระบบสร้างรูปไม่สำเร็จ กรุณาลองใหม่', 'error');
+          return;
+        }
+      }
+      return orig.apply(this, arguments);
+    };
+  });
 })();
 </script>
 </body>
