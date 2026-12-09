@@ -7,7 +7,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://script.google.com">
   <title>TBS GradSure — (เรียน)ครบทุกตัว จบชัวร์ทุกเทอม</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -3524,7 +3523,7 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       modal.innerHTML = `
         <div class="bg-white rounded-2xl max-w-xs w-full p-4 space-y-3 text-center shadow-2xl">
           <p class="text-xs font-bold text-slate-900">👆 กดค้างที่รูปด้านล่าง แล้วเลือก "บันทึกลงรูปภาพ"</p>
-          <img id="tbsSavedImgPreview" src="" alt="GradSure Summary Card" class="w-full rounded-lg border border-slate-200 shadow-sm">
+          <img id="tbsSavedImgPreview" src="" alt="GradSure Summary Card" loading="lazy" decoding="async" class="w-full rounded-lg border border-slate-200 shadow-sm">
           <button type="button" onclick="document.getElementById('tbsSaveImgModal').classList.add('hidden')"
             class="w-full py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl">ปิดหน้าต่าง</button>
         </div>`;
@@ -8400,11 +8399,13 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
     injectWorkloadMeters();
   }
 
+  const runIdle = fn => ('requestIdleCallback' in window) ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 600);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(initV44, 220));
+    document.addEventListener('DOMContentLoaded', () => runIdle(initV44));
   } else {
-    setTimeout(initV44, 220);
+    runIdle(initV44);
   }
+
 })();
 </script>
 <!-- === GradSure V4.4.1: Full-Page Major Prerequisite Tree Map (Strict Filter + Spaced Branches) === -->
