@@ -9156,19 +9156,19 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
       return `M ${sx} ${sy} L ${tx} ${ty}`;
     }
 
-    // เดินเส้นหักมุมมนหลบกล่องอย่างสะอาดตา
+    // เดินเส้นโค้ง Bezier ต่อเนื่องหลบกล่องกลางทาง (ไม่มีหักมุม)
+    const { GAP_Y } = graph;
+    const yIn = sy + GAP_Y;
+    const yOut = ty - GAP_Y;
+    const c = GAP_Y * 0.55;
+
     return [
       `M ${sx} ${sy}`,
-      `L ${sx} ${y1 - r}`,
-      `Q ${sx} ${y1} ${sx + dir1 * Math.min(r, Math.abs(laneX - sx) / 2)} ${y1}`,
-      `L ${laneX - dir1 * Math.min(r, Math.abs(laneX - sx) / 2)} ${y1}`,
-      `Q ${laneX} ${y1} ${laneX} ${y1 + r}`,
-      `L ${laneX} ${y2 - r}`,
-      `Q ${laneX} ${y2} ${laneX + dir2 * Math.min(r, Math.abs(tx - laneX) / 2)} ${y2}`,
-      `L ${tx - dir2 * Math.min(r, Math.abs(tx - laneX) / 2)} ${y2}`,
-      `Q ${tx} ${y2} ${tx} ${y2 + r}`,
-      `L ${tx} ${ty}`
+      `C ${sx} ${sy + c}, ${laneX} ${yIn - c}, ${laneX} ${yIn}`,
+      `L ${laneX} ${yOut}`,
+      `C ${laneX} ${yOut + c}, ${tx} ${ty - c}, ${tx} ${ty}`
     ].join(' ');
+
   }
 
   function getNodeStatus(node) {
