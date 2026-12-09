@@ -5735,5 +5735,278 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   }
 })();
 </script>
+<!-- === GradSure V4.1.1: Category Grid View for Review Community === -->
+<script>
+(function () {
+  let activeReviewFilter = 'ALL';
+  let activeReviewCat = null; // 'GenEd' | 'Core' | 'Major' | 'Minor' | 'Free' | 'Faculty_Elec'
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function normCode(x) {
+    return String(x || '').replace(/\s+/g, '').toUpperCase();
+  }
+
+  function getStats(code) {
+    const target = normCode(code);
+    const revs = (state.reviews || []).filter(r => normCode(r.Course_Code) === target);
+    const count = revs.length;
+    const avg = count ? (revs.reduce((s, r) => s + Number(r.Rating || 5), 0) / count) : 0;
+    const tagCounts = {};
+    revs.forEach(r => {
+      String(r.Tags || '').split(',').map(t => t.trim()).filter(Boolean).forEach(t => {
+        tagCounts[t] = (tagCounts[t] || 0) + 1;
+      });
+    });
+    const topTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t);
+    return { count, avg, topTags, revs };
+  }
+
+  function getSecMeta(code) {
+    const target = normCode(code);
+    const list = [];
+    (state.sections || []).forEach(s => {
+      if (normCode(s.Course_Code) === target && s.Instructor) {
+        list.push({ inst: String(s.Instructor).trim() });
+      }
+    });
+    return list;
+  }
+
+  // ดึงรายวิชาแยกตาม 6 หมวดหมู่
+  function getCoursesByCategory(catId) {
+    const courses = state.courses || [];
+    if (catId === 'GenEd') return courses.filter(c => c.Category === 'GenEd');
+    if (catId === 'Core') return courses.filter(c => c.Category === 'Core');
+    if (catId === 'Major') {
+      return courses.filter(c => {
+        const owner = String(c.Track_Owner || '').toUpperCase();
+        const isCross = (typeof isCrossMajorElec === 'function') && isCrossMajorElec(c, state.major);
+        return (owner === state.major || isCross) && c.Category !== 'GenEd' && c.Category !== 'Core';
+      });
+    }
+    if (catId === 'Minor') {
+      if (state.minor === 'NONE') return [];
+      return courses.filter(c => {
+        const owner = String(c.Track_Owner || '').toUpperCase();
+        return owner === state.minor && c.Category !== 'GenEd' && c.Category !== 'Core';
+      });
+    }
+    if (catId === 'Faculty_Elec') return courses.filter(c => c.Category === 'Faculty_Elec');
+    if (catId === 'Free') {
+      // รวมวิชาเลือกเสรีที่ผู้ใช้กรอกเอง + วิชาในรีวิวที่อยู่นอกหลักสูตรคณะ
+      const knownCodes = new Set(courses.map(c => normCode(c.Course_Code)));
+      const freeMap = new Map();
+      (state.freeElectives || []).forEach(f => {
+        const code = String(f.code || '').trim().split(/\s+/)[0].toUpperCase();
+        if (code && !freeMap.has(code)) {
+          freeMap.set(code, { Course_Code: code, Course_Name_TH: f.code, Category: 'Free' });
+        }
+      });
+      (state.reviews || []).forEach(r => {
+        const code = normCode(r.Course_Code);
+        if (code && !knownCodes.has(code) && !freeMap.has(code)) {
+          freeMap.set(code, { Course_Code: code, Course_Name_TH: 'วิชาเลือกเสรี / นอกคณะ', Category: 'Free' });
+        }
+      });
+      return Array.from(freeMap.values());
+    }
+    return courses;
+  }
+
+  function renderCourseCardHtml(c, stats) {
+    const passed = isCoursePassed(c.Course_Code);
+    const latest = stats.revs.length ? stats.revs[stats.revs.length - 1] : null;
+    return `
+      <div onclick="openReviewModal('${escHtml(c.Course_Code)}')"
+        class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-400 transition cursor-pointer flex flex-col justify-between gap-2.5">
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-sm text-slate-900">${escHtml(c.Course_Code)}</span>
+                ${passed ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#d9f3e1] text-emerald-800 font-semibold">✓ เรียนแล้ว</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-600 line-clamp-1 mt-0.5">${escHtml(c.Course_Name_TH)}</p>
+            </div>
+            <div class="text-right shrink-0">
+              ${stats.count > 0
+                ? `<div class="text-xs font-bold text-amber-600">⭐ ${stats.avg.toFixed(1)}</div><div class="text-[10px] text-slate-400">${stats.count} รีวิว</div>`
+                : `<span class="text-[10px] text-slate-400">ยังไม่มีรีวิว</span>`}
+            </div>
+          </div>
+          ${stats.topTags.length ? `
+            <div class="flex flex-wrap gap-1">
+              ${stats.topTags.map(t => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">${escHtml(t)}</span>`).join('')}
+            </div>` : ''}
+          ${latest ? `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600 line-clamp-2">
+              "${escHtml(latest.Comment)}"
+            </div>` : ''}
+        </div>
+        <div class="flex justify-between items-center pt-1 border-t border-slate-100 text-[11px]">
+          <span class="text-slate-400">${passed ? 'แตะเพื่ออ่าน / เขียนรีวิว' : 'แตะเพื่ออ่านรีวิว'}</span>
+          <span class="font-semibold text-red-700">ดูทั้งหมด →</span>
+        </div>
+      </div>`;
+  }
+
+  window.setReviewFeedFilter = function (f) {
+    activeReviewFilter = f;
+    activeReviewCat = null; // กด Tag ด้านบนให้รีเซ็ตหมวดที่เปิดค้างไว้
+    window.renderReviewsFeed();
+  };
+
+  window.v41OpenReviewCategory = function (catId) {
+    activeReviewCat = catId;
+    window.renderReviewsFeed();
+  };
+
+  window.v41BackToCategories = function () {
+    activeReviewCat = null;
+    window.renderReviewsFeed();
+  };
+
+  window.renderReviewsFeed = function () {
+    const grid = document.getElementById('v41ReviewsFeedGrid');
+    if (!grid) return;
+
+    const totalRevs = (state.reviews || []).length;
+    const badge = document.getElementById('v41TotalRevBadge');
+    if (badge) badge.innerText = `${totalRevs} รีวิวในระบบ`;
+
+    // คงปุ่ม Tag กรองด่วนไว้เหมือนเดิม
+    const filters = [
+      { id: 'ALL',      label: 'ทั้งหมด' },
+      { id: 'POPULAR',  label: '🔥 รีวิวเยอะสุด' },
+      { id: 'EASY_A',   label: '⭐ เก็บ A ง่าย' },
+      { id: 'GENED',    label: '📘 GenEd' },
+      { id: 'MY_TRACK', label: `🎯 เอก ${state.major}` + (state.minor !== 'NONE' ? ` / โท ${state.minor}` : '') }
+    ];
+    const chipsEl = document.getElementById('v41FilterChips');
+    if (chipsEl) {
+      chipsEl.innerHTML = filters.map(f => `
+        <button type="button" onclick="setReviewFeedFilter('${f.id}')"
+          class="px-3 py-1 rounded-full text-xs font-semibold border transition ${activeReviewFilter === f.id && !activeReviewCat
+            ? 'bg-slate-900 text-white border-slate-900'
+            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+          ${f.label}
+        </button>`).join('');
+    }
+
+    const q = (document.getElementById('v41ReviewSearch')?.value || '').trim().toLowerCase();
+
+    // === โหมดที่ 1: แสดงกริด 6 หมวดหมู่ (เมื่ออยู่หน้า "ทั้งหมด" และยังไม่ได้ค้นหาหรือกดเข้าหมวด) ===
+    if (activeReviewFilter === 'ALL' && !q && !activeReviewCat) {
+      const catCards = [
+        { id: 'GenEd',        icon: '📘', title: 'วิชาศึกษาทั่วไป', sub: 'TU / EL / LAS',              tint: 'bg-blue-50 text-blue-800 border-blue-200' },
+        { id: 'Core',         icon: '📗', title: 'วิชาแกนร่วม',     sub: 'วิชาบังคับพื้นฐานคณะ',        tint: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+        { id: 'Major',        icon: '📙', title: `วิชาเอก (${state.major})`, sub: 'เอกบังคับ & เอกเลือก', tint: 'bg-orange-50 text-orange-800 border-orange-200' },
+        { id: 'Minor',        icon: '📕', title: state.minor !== 'NONE' ? `วิชาโท (${state.minor})` : 'วิชาโท', sub: state.minor !== 'NONE' ? 'โทบังคับ & โทเลือก' : 'ยังไม่ได้เลือกวิชาโท', tint: 'bg-purple-50 text-purple-800 border-purple-200' },
+        { id: 'Free',         icon: '🎒', title: 'วิชาเลือกเสรี',   sub: 'วิชานอกคณะ / อิสระ',          tint: 'bg-amber-50 text-amber-800 border-amber-200' },
+        { id: 'Faculty_Elec', icon: '🏛️', title: 'วิชากลางคณะ',    sub: 'รหัส BA และวิชาเลือกคณะ',     tint: 'bg-slate-100 text-slate-800 border-slate-200' }
+      ];
+
+      grid.className = 'grid grid-cols-2 md:grid-cols-3 gap-3';
+      grid.innerHTML = catCards.map(cat => {
+        const items = getCoursesByCategory(cat.id);
+        const revSum = items.reduce((sum, c) => sum + getStats(c.Course_Code).count, 0);
+        return `
+          <button type="button" onclick="v41OpenReviewCategory('${cat.id}')"
+            class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-slate-400 active:scale-[0.98] transition text-left flex flex-col justify-between gap-3 shadow-sm">
+            <div class="flex items-start justify-between gap-2 w-full">
+              <span class="w-10 h-10 rounded-xl border flex items-center justify-center text-lg ${cat.tint}">${cat.icon}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${items.length} วิชา</span>
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-slate-900 leading-snug">${cat.title}</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${cat.sub}</p>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] w-full">
+              <span class="${revSum > 0 ? 'text-amber-600 font-semibold' : 'text-slate-400'}">${revSum > 0 ? `⭐ ${revSum} รีวิว` : 'ยังไม่มีรีวิว'}</span>
+              <span class="text-red-700 font-semibold">เปิดดู →</span>
+            </div>
+          </button>`;
+      }).join('');
+      return;
+    }
+
+    // === โหมดที่ 2: แสดงรายการวิชา (เมื่อกดเข้าหมวดหมู่, พิมพ์ค้นหา, หรือกด Tag กรองด่วน) ===
+    grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
+
+    let baseCourses = activeReviewCat ? getCoursesByCategory(activeReviewCat) : (state.courses || []);
+    let list = baseCourses.map(c => ({ c, stats: getStats(c.Course_Code), secs: getSecMeta(c.Course_Code) }));
+
+    if (!activeReviewCat) {
+      if (activeReviewFilter === 'GENED') {
+        list = list.filter(x => x.c.Category === 'GenEd');
+      } else if (activeReviewFilter === 'MY_TRACK') {
+        list = list.filter(x => {
+          const owner = String(x.c.Track_Owner || '').toUpperCase();
+          return owner === state.major || (state.minor !== 'NONE' && owner === state.minor);
+        });
+      } else if (activeReviewFilter === 'EASY_A') {
+        list = list.filter(x => x.stats.revs.some(r => String(r.Tags || '').includes('เก็บ A ง่าย')) || x.stats.avg >= 4.5);
+      }
+    }
+
+    if (q) {
+      list = list.filter(x =>
+        String(x.c.Course_Code || '').toLowerCase().includes(q) ||
+        String(x.c.Course_Name_TH || '').toLowerCase().includes(q) ||
+        x.secs.some(s => s.inst.toLowerCase().includes(q)) ||
+        x.stats.revs.some(r =>
+          String(r.Comment || '').toLowerCase().includes(q) ||
+          String(r.Instructor || '').toLowerCase().includes(q) ||
+          String(r.Tags || '').toLowerCase().includes(q)
+        )
+      );
+    }
+
+    list.sort((a, b) => {
+      if (activeReviewFilter === 'POPULAR') return b.stats.count - a.stats.count || b.stats.avg - a.stats.avg;
+      return (b.stats.count > 0 ? 1 : 0) - (a.stats.count > 0 ? 1 : 0) || b.stats.avg - a.stats.avg || b.stats.count - a.stats.count || String(a.c.Course_Code).localeCompare(String(b.c.Course_Code));
+    });
+
+    const catTitleMap = {
+      GenEd: '📘 วิชาศึกษาทั่วไป',
+      Core: '📗 วิชาแกนร่วม',
+      Major: `📙 วิชาเอก (${state.major})`,
+      Minor: state.minor !== 'NONE' ? `📕 วิชาโท (${state.minor})` : '📕 วิชาโท',
+      Free: '🎒 วิชาเลือกเสรี',
+      Faculty_Elec: '🏛️ วิชากลางคณะ'
+    };
+
+    let headerHtml = '';
+    if (activeReviewCat) {
+      headerHtml = `
+        <div class="col-span-full flex items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-xl border border-slate-200">
+          <button type="button" onclick="v41BackToCategories()"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-red-700 transition">
+            ← กลับไปหน้าหมวดหมู่
+          </button>
+          <span class="text-xs font-bold text-slate-900">${catTitleMap[activeReviewCat] || ''} (${list.length} วิชา)</span>
+        </div>`;
+    }
+
+    const displayList = list.slice(0, 60);
+    if (!displayList.length) {
+      const emptyMsg = activeReviewCat === 'Minor' && state.minor === 'NONE'
+        ? 'คุณยังไม่ได้เลือกวิชาโทในการตั้งค่าด้านบน'
+        : activeReviewCat === 'Free'
+          ? 'ยังไม่มีวิชาเลือกเสรีในรายการ (ลองเพิ่มวิชาเลือกเสรีในแท็บ 1 หรือพิมพ์ค้นหาด้านบน)'
+          : 'ไม่พบรายวิชาที่ตรงกับเงื่อนไข';
+      grid.innerHTML = headerHtml + `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">${emptyMsg}</div>`;
+      return;
+    }
+
+    grid.innerHTML = headerHtml + displayList.map(({ c, stats }) => renderCourseCardHtml(c, stats)).join('');
+  };
+})();
+</script>
 </body>
 </html>
