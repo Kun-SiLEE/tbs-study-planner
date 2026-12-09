@@ -8426,5 +8426,500 @@ window.addEventListener('load', () => setTimeout(() => { if (typeof updateDashbo
   }
 })();
 </script>
+<!-- === GradSure V4.4.1: Full-Page Major Prerequisite Tree Map (Strict Filter + Spaced Branches) === -->
+<style>
+  #v44TreePage {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: #0d1117;
+    color: #e6edf3;
+    display: flex;
+    flex-direction: column;
+  }
+  #v44TreePage.hidden {
+    display: none !important;
+  }
+  #v44PageViewport {
+    flex: 1;
+    position: relative;
+    overflow: auto;
+    background-color: #0d1117;
+    background-image: radial-gradient(#21262d 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+    cursor: grab;
+    -webkit-overflow-scrolling: touch;
+  }
+  #v44PageViewport:active {
+    cursor: grabbing;
+  }
+</style>
+
+<script>
+(function () {
+  const normCode = x => String(x || '').replace(/\s+/g, '').toUpperCase();
+  const escHtml = str => String(str || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  let pageZoom = 1;
+  let pageSelectedCode = null;
+  let pageGraphCache = null;
+
+  function parsePrereqs(str) {
+    return String(str || '').split(/[,;]/).map(normCode).filter(Boolean);
+  }
+
+  // 1. สร้างกราฟแบบกรองเข้ม: เฉพาะเอกบังคับ + (เอกเลือกเฉพาะสาขาที่บังคับ) + ตัวต่อที่ต้องผ่านก่อน
+  function buildCleanMajorGraph() {
+    const allCourses = (typeof getAllCourses === 'function') ? getAllCourses() : (state.courses || []);
+    const courseByCode = new Map();
+    allCourses.forEach(c => courseByCode.set(normCode(c.Course_Code), c));
+
+    const majorCode = String(state.major || 'MK').toUpperCase();
+    const mTarget = (typeof MAJOR_CREDIT_TARGETS !== 'undefined' && MAJOR_CREDIT_TARGETS[majorCode])
+      ? MAJOR_CREDIT_TARGETS[majorCode]
+      : { core: 36, elec: 0 };
+    const includeMajorElec = Number(mTarget.elec || 0) > 0;
+
+    // คัดเฉพาะวิชาเอกบังคับ (และเอกเลือกเฉพาะกรณีสาขานั้นบังคับ)
+    const targetMajorCourses = allCourses.filter(c => {
+      const owner = String(c.Track_Owner || '').toUpperCase();
+      if (owner !== majorCode) return false;
+      if (c.Category === 'Major_Core') return true;
+      if (includeMajorElec && c.Category === 'Major_Elec') return true;
+      return false;
+    });
+
+    const nodeMap = new Map();
+    function ensureNode(code, isExternal = false) {
+      const key = normCode(code);
+      if (!key) return null;
+      if (!nodeMap.has(key)) {
+        const cObj = courseByCode.get(key) || {
+          Course_Code: key, Course_Name_TH: 'วิชาตัวต่อ', Credits: 3,
+          Category: 'Core', Track_Owner: 'ALL', Prerequisites: ''
+        };
+        nodeMap.set(key, {
+          code: key, course: cObj, isExternal,
+          parents: new Set(), children: new Set()
+        });
+      } else if (!isExternal) {
+        nodeMap.get(key).isExternal = false;
+      }
+      return nodeMap.get(key);
+    }
+
+    const queue = [];
+    targetMajorCourses.forEach(c => {
+      const n = ensureNode(c.Course_Code, false);
+      if (n) queue.push(n.code);
+    });
+
+    // ไล่ดึง Prerequisite ย้อนขึ้นไปจนถึงต้นน้ำ (รวมวิชาแกน/GenEd ที่เกี่ยวข้อง)
+    const traced = new Set();
+    while (queue.length) {
+      const code = queue.shift();
+      if (traced.has(code)) continue;
+      traced.add(code);
+
+      const node = nodeMap.get(code);
+      parsePrereqs(node.course.Prerequisites).forEach(pCode => {
+        const pCourse = courseByCode.get(pCode);
+        const pOwner = pCourse ? String(pCourse.Track_Owner || '').toUpperCase() : 'ALL';
+        const isOwnMajor = pOwner === majorCode &&
+          (pCourse?.Category === 'Major_Core' || (includeMajorElec && pCourse?.Category === 'Major_Elec'));
+        const pNode = ensureNode(pCode, !isOwnMajor);
+        if (pNode && pNode.code !== node.code) {
+          node.parents.add(pNode.code);
+          pNode.children.add(node.code);
+          if (!traced.has(pNode.code)) queue.push(pNode.code);
+        }
+      });
+    }
+
+    const connectedNodes = [];
+    const standaloneNodes = [];
+    nodeMap.forEach(n => {
+      if (n.parents.size > 0 || n.children.size > 0) connectedNodes.push(n);
+      else if (!n.isExternal) standaloneNodes.push(n);
+    });
+
+    // คำนวณชั้น (Layer) จากบนลงล่าง
+    const layerMemo = new Map();
+    function getLayer(code, visiting = new Set()) {
+      if (layerMemo.has(code)) return layerMemo.get(code);
+      if (visiting.has(code)) return 0;
+      visiting.add(code);
+      const node = nodeMap.get(code);
+      let maxP = -1;
+      node.parents.forEach(p => { maxP = Math.max(maxP, getLayer(p, visiting)); });
+      visiting.delete(code);
+      const layer = maxP + 1;
+      layerMemo.set(code, layer);
+      return layer;
+    }
+
+    const layers = [];
+    connectedNodes.forEach(n => {
+      const l = getLayer(n.code);
+      n.layer = l;
+      if (!layers[l]) layers[l] = [];
+      layers[l].push(n);
+    });
+
+    // ขยายช่องไฟให้กว้างและแยกสายชัดเจนขึ้น
+    const NODE_W = 224;
+    const NODE_H = 68;
+    const GAP_X = 58;
+    const GAP_Y = 104;
+    const PAD_X = 64;
+    const PAD_Y = 48;
+
+    const maxCols = Math.max(1, ...layers.map(row => (row ? row.length : 0)));
+    const canvasW = Math.max(880, maxCols * NODE_W + (maxCols - 1) * GAP_X + PAD_X * 2);
+    const canvasH = Math.max(420, layers.length * NODE_H + Math.max(0, layers.length - 1) * GAP_Y + PAD_Y * 2);
+
+    layers.forEach((row, lIdx) => {
+      if (!row || !row.length) return;
+      if (lIdx === 0) {
+        row.sort((a, b) => (b.children.size - a.children.size) || a.code.localeCompare(b.code));
+      } else {
+        row.sort((a, b) => {
+          const avgX = n => {
+            const ps = Array.from(n.parents).map(p => nodeMap.get(p)?.x).filter(v => typeof v === 'number');
+            return ps.length ? ps.reduce((s, v) => s + v, 0) / ps.length : 0;
+          };
+          return (avgX(a) - avgX(b)) || a.code.localeCompare(b.code);
+        });
+      }
+      const rowW = row.length * NODE_W + (row.length - 1) * GAP_X;
+      const startX = (canvasW - rowW) / 2;
+      const y = PAD_Y + lIdx * (NODE_H + GAP_Y);
+      row.forEach((n, i) => {
+        n.x = startX + i * (NODE_W + GAP_X);
+        n.y = y;
+      });
+    });
+
+    // กระจายจุดออกของเส้น (Distributed Ports) ตามตำแหน่ง X ของลูก เพื่อไม่ให้เส้นกระจุกทับกัน
+    const edges = [];
+    connectedNodes.forEach(n => {
+      const sortedChildren = Array.from(n.children)
+        .map(chCode => nodeMap.get(chCode))
+        .filter(Boolean)
+        .sort((a, b) => a.x - b.x);
+      const count = sortedChildren.length;
+      const spread = Math.min(NODE_W - 44, Math.max(0, (count - 1) * 26));
+
+      sortedChildren.forEach((ch, idx) => {
+        const offsetX = count <= 1 ? 0 : (-spread / 2) + (spread * idx / (count - 1));
+        edges.push({ from: n, to: ch, srcOffsetX: offsetX });
+      });
+    });
+
+    standaloneNodes.sort((a, b) => a.code.localeCompare(b.code));
+    return { nodeMap, connectedNodes, standaloneNodes, edges, canvasW, canvasH, NODE_W, NODE_H, includeMajorElec };
+  }
+
+  function getNodeStatus(node) {
+    const code = node.code;
+    if (typeof isCoursePassed === 'function' && isCoursePassed(code)) return 'PASS';
+    const plan = (state.plans && state.plans[state.activePlan]) || {};
+    const plannedAll = new Set(Object.values(plan).flat().map(normCode));
+    if (plannedAll.has(code)) return 'PLANNED';
+    const prereqs = parsePrereqs(node.course.Prerequisites);
+    const missing = prereqs.filter(p => !(typeof isCoursePassed === 'function' && isCoursePassed(p)));
+    return missing.length ? 'LOCKED' : 'READY';
+  }
+
+  function getStatusIconSVG(status) {
+    if (status === 'PASS') return `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="7" fill="#238636"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    if (status === 'PLANNED') return `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="7" fill="#1f6feb"/><circle cx="8" cy="8" r="2.8" fill="#ffffff"/></svg>`;
+    if (status === 'LOCKED') return `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="7" fill="#30363d"/><rect x="5" y="7.5" width="6" height="4.2" rx="1" fill="#8b949e"/><path d="M6.2 7.5V6a1.8 1.8 0 0 1 3.6 0v1.5" fill="none" stroke="#8b949e" stroke-width="1.3"/></svg>`;
+    return `<svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#d29922" stroke-width="1.8"/><circle cx="8" cy="8" r="2.3" fill="#d29922"/></svg>`;
+  }
+
+  function getUpstreamDownstream(code, nodeMap) {
+    const up = new Set(), down = new Set();
+    const walkUp = c => { nodeMap.get(c)?.parents.forEach(p => { if (!up.has(p)) { up.add(p); walkUp(p); } }); };
+    const walkDown = c => { nodeMap.get(c)?.children.forEach(ch => { if (!down.has(ch)) { down.add(ch); walkDown(ch); } }); };
+    walkUp(code); walkDown(code);
+    return { up, down };
+  }
+
+  // 2. สร้างโครงสร้างหน้าเต็มจอ (#v44TreePage)
+  function ensureTreePageDOM() {
+    if (document.getElementById('v44TreePage')) return;
+    const page = document.createElement('div');
+    page.id = 'v44TreePage';
+    page.className = 'hidden';
+    page.innerHTML = `
+      <!-- Top Bar พร้อมปุ่มย้อนกลับหน้าหลัก -->
+      <header class="shrink-0 bg-[#161b22] border-b border-[#30363d] px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="v44CloseTreePage()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold shrink-0 transition">
+            ← กลับหน้าหลัก
+          </button>
+          <div class="min-w-0">
+            <h2 id="v44PageTitle" class="font-bold text-sm sm:text-base text-white truncate">🌳 ผังสายตัวต่อวิชาเอก</h2>
+            <p id="v44PageSub" class="text-[11px] text-slate-400 truncate">แตะกล่องวิชาเพื่อดูสายตัวต่อและผลกระทบเมื่อดรอป</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300">
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#238636] inline-block"></span>ผ่านแล้ว</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#1f6feb] inline-block"></span>วางแผน</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-[#d29922] inline-block"></span>พร้อมลง</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#484f58] inline-block"></span>ติดตัวต่อ</span>
+        </div>
+      </header>
+
+      <!-- แถบแสดงผลกระทบเมื่อกดเลือกวิชา -->
+      <div id="v44PageSelBar" class="hidden shrink-0 bg-[#1c2330] border-b border-[#30363d] px-4 py-2.5"></div>
+
+      <!-- พื้นที่ผังเต็มจอ + ปุ่มซูมมุมขวาล่าง -->
+      <div class="relative flex-1 overflow-hidden">
+        <div id="v44PageViewport" class="w-full h-full">
+          <div id="v44PageStage" class="relative"></div>
+        </div>
+        <div class="absolute bottom-4 right-4 z-20 flex items-center gap-1.5">
+          <button type="button" onclick="v44PageZoom(0)" title="พอดีหน้าจอ"
+            class="w-9 h-9 rounded-lg bg-[#161b22]/95 hover:bg-[#21262d] border border-[#30363d] text-slate-200 text-sm font-bold flex items-center justify-center shadow-lg">⛶</button>
+          <div class="inline-flex rounded-lg overflow-hidden border border-[#30363d] bg-[#161b22]/95 shadow-lg">
+            <button type="button" onclick="v44PageZoom(-0.15)" title="ย่อ"
+              class="w-9 h-9 hover:bg-[#21262d] text-slate-200 text-base font-bold flex items-center justify-center border-r border-[#30363d]">−</button>
+            <button type="button" onclick="v44PageZoom(0.15)" title="ขยาย"
+              class="w-9 h-9 hover:bg-[#21262d] text-slate-200 text-base font-bold flex items-center justify-center">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- แถบวิชาเอกที่ไม่มีตัวต่อด้านล่าง -->
+      <div id="v44PageStandalone" class="hidden shrink-0 bg-[#161b22] border-t border-[#30363d] px-4 py-2.5 max-h-24 overflow-y-auto"></div>
+    `;
+    document.body.appendChild(page);
+
+    // รองรับคลิกลากเลื่อนผังด้วยเมาส์
+    const vp = document.getElementById('v44PageViewport');
+    let isDown = false, startX = 0, startY = 0, scrollL = 0, scrollT = 0;
+    vp.addEventListener('mousedown', e => {
+      if (e.target.closest('.v44-node')) return;
+      isDown = true;
+      startX = e.pageX - vp.offsetLeft;
+      startY = e.pageY - vp.offsetTop;
+      scrollL = vp.scrollLeft;
+      scrollT = vp.scrollTop;
+    });
+    window.addEventListener('mouseup', () => { isDown = false; });
+    vp.addEventListener('mousemove', e => {
+      if (!isDown) return;
+      e.preventDefault();
+      vp.scrollLeft = scrollL - (e.pageX - vp.offsetLeft - startX);
+      vp.scrollTop = scrollT - (e.pageY - vp.offsetTop - startY);
+    });
+  }
+
+  function renderFullPageTree() {
+    const stage = document.getElementById('v44PageStage');
+    const standaloneEl = document.getElementById('v44PageStandalone');
+    const titleEl = document.getElementById('v44PageTitle');
+    const subEl = document.getElementById('v44PageSub');
+    if (!stage) return;
+
+    pageGraphCache = buildCleanMajorGraph();
+    const { connectedNodes, standaloneNodes, edges, canvasW, canvasH, NODE_W, NODE_H, includeMajorElec } = pageGraphCache;
+
+    if (titleEl) titleEl.innerText = `🌳 ผังสายตัวต่อสาขาเอก ${state.major}`;
+    if (subEl) {
+      subEl.innerText = includeMajorElec
+        ? `เอกบังคับ + เอกเลือก + ตัวต่อ (${connectedNodes.length} วิชา) • แตะกล่องเพื่อดูผลกระทบเมื่อดรอป`
+        : `เฉพาะเอกบังคับ + ตัวต่อ (${connectedNodes.length} วิชา) • แตะกล่องเพื่อดูผลกระทบเมื่อดรอป`;
+    }
+
+    if (!connectedNodes.length) {
+      stage.style.width = '100%';
+      stage.style.height = '260px';
+      stage.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-400 p-6 text-center">สาขาเอก ${escHtml(state.major)} ไม่มีวิชาเอกบังคับที่ติดสายตัวต่อในระบบ</div>`;
+    } else {
+      const edgesSvg = edges.map(e => {
+        const sx = e.from.x + NODE_W / 2 + e.srcOffsetX;
+        const sy = e.from.y + NODE_H;
+        const tx = e.to.x + NODE_W / 2;
+        const ty = e.to.y;
+        const dy = Math.max(36, (ty - sy) * 0.55);
+        const pathD = `M ${sx} ${sy} C ${sx} ${sy + dy}, ${tx} ${ty - dy}, ${tx} ${ty}`;
+        return `
+          <path class="v44-edge" data-from="${e.from.code}" data-to="${e.to.code}" d="${pathD}"/>
+          <circle class="v44-port" data-from="${e.from.code}" data-to="${e.to.code}" cx="${sx}" cy="${sy}" r="3.5"/>
+          <circle class="v44-port" data-from="${e.from.code}" data-to="${e.to.code}" cx="${tx}" cy="${ty}" r="3.5"/>`;
+      }).join('');
+
+      const nodesHtml = connectedNodes.map(n => {
+        const st = getNodeStatus(n);
+        const cr = n.course.Credits || 3;
+        const extLabel = n.isExternal
+          ? (n.course.Category === 'GenEd' ? 'GenEd ตัวต่อ' : 'แกนร่วม ตัวต่อ')
+          : (n.course.Category === 'Major_Elec' ? 'เอกเลือก' : 'เอกบังคับ');
+        const extBadgeCls = n.isExternal
+          ? 'bg-sky-900/60 text-sky-300 border border-sky-700/60'
+          : 'bg-slate-800 text-slate-300 border border-slate-700';
+
+        return `
+          <div class="v44-node ${n.isExternal ? 'is-ext' : ''}" data-code="${n.code}"
+            onclick="v44SelectPageNode('${n.code}')"
+            style="left:${n.x}px; top:${n.y}px; width:${NODE_W}px; height:${NODE_H}px; padding:9px 12px;">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${getStatusIconSVG(st)}
+                <span class="font-bold text-xs text-white truncate">${escHtml(n.code)}</span>
+              </div>
+              <span class="text-[10px] text-slate-400 shrink-0">${cr} นก.</span>
+            </div>
+            <p class="text-[10.5px] text-slate-300 truncate mt-1">${escHtml(n.course.Course_Name_TH || '')}</p>
+            <div class="flex items-center justify-between gap-1 mt-1">
+              <span class="text-[9px] px-1.5 py-0.2 rounded ${extBadgeCls}">${extLabel}</span>
+              ${n.children.size > 0 ? `<span class="text-[9.5px] text-amber-400 font-semibold">ต่อ ${n.children.size} วิชา</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      stage.style.width = `${canvasW}px`;
+      stage.style.height = `${canvasH}px`;
+      stage.style.transformOrigin = 'top left';
+      stage.style.transform = `scale(${pageZoom})`;
+      stage.innerHTML = `
+        <svg width="${canvasW}" height="${canvasH}" style="position:absolute;inset:0;pointer-events:none;overflow:visible;">
+          ${edgesSvg}
+        </svg>
+        ${nodesHtml}`;
+    }
+
+    if (standaloneEl) {
+      if (standaloneNodes.length) {
+        standaloneEl.classList.remove('hidden');
+        standaloneEl.innerHTML = `
+          <div class="text-[11px] font-semibold text-slate-400 mb-1.5">วิชาเอก ${escHtml(state.major)} ที่ไม่มีสายตัวต่อ (${standaloneNodes.length} วิชา):</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${standaloneNodes.map(n => {
+              const st = getNodeStatus(n);
+              const cls = st === 'PASS'
+                ? 'bg-emerald-900/50 text-emerald-300 border-emerald-700'
+                : st === 'PLANNED'
+                  ? 'bg-blue-900/50 text-blue-300 border-blue-700'
+                  : 'bg-slate-800 text-slate-300 border-slate-700';
+              return `<span title="${escHtml(n.course.Course_Name_TH)}" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold ${cls}">${st === 'PASS' ? '✓ ' : ''}${escHtml(n.code)}</span>`;
+            }).join('')}
+          </div>`;
+      } else {
+        standaloneEl.classList.add('hidden');
+      }
+    }
+
+    updatePageSelectionVisuals();
+  }
+
+  function updatePageSelectionVisuals() {
+    const infoBar = document.getElementById('v44PageSelBar');
+    if (!pageGraphCache) return;
+    const { nodeMap } = pageGraphCache;
+
+    const nodes = document.querySelectorAll('#v44PageStage .v44-node');
+    const edges = document.querySelectorAll('#v44PageStage .v44-edge, #v44PageStage .v44-port');
+
+    if (!pageSelectedCode || !nodeMap.has(pageSelectedCode)) {
+      nodes.forEach(el => el.classList.remove('is-selected', 'is-upstream', 'is-downstream', 'is-dimmed'));
+      edges.forEach(el => el.classList.remove('is-upstream', 'is-downstream', 'is-dimmed'));
+      if (infoBar) infoBar.classList.add('hidden');
+      return;
+    }
+
+    const { up, down } = getUpstreamDownstream(pageSelectedCode, nodeMap);
+
+    nodes.forEach(el => {
+      const c = el.dataset.code;
+      el.classList.remove('is-selected', 'is-upstream', 'is-downstream', 'is-dimmed');
+      if (c === pageSelectedCode) el.classList.add('is-selected');
+      else if (up.has(c)) el.classList.add('is-upstream');
+      else if (down.has(c)) el.classList.add('is-downstream');
+      else el.classList.add('is-dimmed');
+    });
+
+    edges.forEach(el => {
+      const f = el.dataset.from, t = el.dataset.to;
+      el.classList.remove('is-upstream', 'is-downstream', 'is-dimmed');
+      if (up.has(f) && (up.has(t) || t === pageSelectedCode)) el.classList.add('is-upstream');
+      else if ((down.has(f) || f === pageSelectedCode) && down.has(t)) el.classList.add('is-downstream');
+      else el.classList.add('is-dimmed');
+    });
+
+    if (infoBar) {
+      const selNode = nodeMap.get(pageSelectedCode);
+      const upList = Array.from(up), downList = Array.from(down);
+      infoBar.classList.remove('hidden');
+      infoBar.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="space-y-0.5">
+            <div class="font-bold text-white">${escHtml(selNode.code)} — ${escHtml(selNode.course.Course_Name_TH || '')}</div>
+            <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px]">
+              <span class="text-sky-300"><b>ต้องผ่านก่อน:</b> ${upList.length ? upList.join(', ') : 'ไม่มี (ต้นสาย)'}</span>
+              <span class="text-rose-300"><b>หากดรอปจะกระทบ:</b> ${downList.length ? `${downList.length} วิชา (${downList.join(', ')})` : 'ไม่มีวิชาต่อเนื่อง'}</span>
+            </div>
+          </div>
+          <button type="button" onclick="v44SelectPageNode(null)" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold shrink-0">ล้างการเลือก</button>
+        </div>`;
+    }
+  }
+
+  window.v44SelectPageNode = function (code) {
+    pageSelectedCode = (pageSelectedCode === code) ? null : code;
+    updatePageSelectionVisuals();
+  };
+
+  window.v44PageZoom = function (delta) {
+    if (delta === 0) {
+      const vp = document.getElementById('v44PageViewport');
+      if (vp && pageGraphCache && pageGraphCache.canvasW > 0) {
+        pageZoom = Math.min(1, Math.max(0.45, (vp.clientWidth - 24) / pageGraphCache.canvasW));
+      } else {
+        pageZoom = 1;
+      }
+    } else {
+      pageZoom = Math.min(1.5, Math.max(0.4, +(pageZoom + delta).toFixed(2)));
+    }
+    const stage = document.getElementById('v44PageStage');
+    if (stage) stage.style.transform = `scale(${pageZoom})`;
+  };
+
+  // แทนที่ฟังก์ชันเปิด Modal เดิม ให้เปิดหน้าเต็มจอ (#v44TreePage) + อัปเดต URL #treemap
+  window.v44OpenTreeModal = window.v44OpenTreePage = function () {
+    ensureTreePageDOM();
+    pageSelectedCode = null;
+    document.getElementById('v44TreePage').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    if (location.hash !== '#treemap') {
+      try { history.pushState({ v44Tree: true }, '', '#treemap'); } catch (e) {}
+    }
+    renderFullPageTree();
+    setTimeout(() => window.v44PageZoom(0), 40);
+  };
+
+  window.v44CloseTreePage = function (fromPopState = false) {
+    document.getElementById('v44TreePage')?.classList.add('hidden');
+    document.body.style.overflow = '';
+    if (!fromPopState && location.hash === '#treemap') {
+      try { history.back(); } catch (e) { location.hash = ''; }
+    }
+  };
+
+  // รองรับปุ่ม Back ของเบราว์เซอร์/มือถือ
+  window.addEventListener('popstate', () => {
+    const page = document.getElementById('v44TreePage');
+    if (page && !page.classList.contains('hidden') && location.hash !== '#treemap') {
+      window.v44CloseTreePage(true);
+    }
+  });
+})();
+</script>
 </body>
 </html>
